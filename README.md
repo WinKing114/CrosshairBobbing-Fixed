@@ -4,7 +4,7 @@
 
 [简体中文](README.zh-CN.md)
 
-Turn on View Bobbing and the world moves under a crosshair that stays pinned to the screen centre, so the point you are aiming at slides away from it. This mod moves the crosshair with the camera instead, so it stays on the block or mob you are aiming at, and keeps the original swing, spin and tilt animations. It is an unofficial fork of Krash220's Crosshair Bobbing, which stopped receiving updates in 2024: this branch fixes the loader crashes, the detached attack indicator and the TaCZ conflict, and is published as CrosshairBobbing Fixed.
+Turn on View Bobbing and the world moves under a crosshair that stays pinned to the screen centre, so the point you are aiming at slides away from it. This mod moves the crosshair with the camera instead, so it stays on the block or mob you are aiming at, and keeps the original swing, spin and tilt animations. It is an unofficial fork of Krash220's Crosshair Bobbing: this branch fixes the loader crashes, the detached attack indicator and the TaCZ conflict, and is published as CrosshairBobbing Fixed.
 
 - **View bobbing**: with View Bobbing on, the crosshair tracks the camera instead of staying at the screen centre.
 - **Field of view**: the offset is rebuilt from the camera matrix every frame, so a FOV change or a sprint does not shift the crosshair off the target.
