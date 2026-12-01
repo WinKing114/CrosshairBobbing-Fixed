@@ -1,8 +1,8 @@
 <!-- 自动生成：正本是同目录的 CURSEFORGE.html，改文案请改 HTML 再跑
      python tools/cf_html_to_md.py 重新生成本文件。不要手改这里。 -->
 
-![Minecraft 1.20.1](https://img.shields.io/badge/Minecraft-1.20.1-5b9c51?style=flat)
-  ![Forge 47.x](https://img.shields.io/badge/Forge-47.x-5b9c51?style=flat)
+![Minecraft 1.16.2-1.20.2](https://img.shields.io/badge/Minecraft-1.16.2--1.20.2-5b9c51?style=flat)
+  ![Forge + Fabric](https://img.shields.io/badge/Loader-Forge_%2B_Fabric-5b9c51?style=flat)
   ![Client side](https://img.shields.io/badge/Side-Client-5b9c51?style=flat)
   ![GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-5b9c51?style=flat)
 

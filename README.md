@@ -1,6 +1,6 @@
 # CrosshairBobbing Fixed
 
-<img alt="Minecraft 1.20.1" src="https://img.shields.io/badge/Minecraft-1.20.1-5b9c51?style=flat"> <img alt="Forge 47.x" src="https://img.shields.io/badge/Forge-47.x-5b9c51?style=flat"> <a href="https://github.com/WinKing114/CrosshairBobbing-Fixed"><img alt="GitHub Source" src="https://img.shields.io/badge/GitHub-Source-5b9c51?style=flat"></a> <a href="https://www.curseforge.com/minecraft/mc-mods/crosshairbobbing-fixed/files"><img alt="CurseForge" src="https://img.shields.io/badge/CurseForge-Download-5b9c51?style=flat"></a>
+<img alt="Minecraft 1.16.2-1.20.2" src="https://img.shields.io/badge/Minecraft-1.16.2--1.20.2-5b9c51?style=flat"> <img alt="Forge + Fabric" src="https://img.shields.io/badge/Loader-Forge_%2B_Fabric-5b9c51?style=flat"> <a href="https://github.com/WinKing114/CrosshairBobbing-Fixed"><img alt="GitHub Source" src="https://img.shields.io/badge/GitHub-Source-5b9c51?style=flat"></a> <a href="https://www.curseforge.com/minecraft/mc-mods/crosshairbobbing-fixed/files"><img alt="CurseForge" src="https://img.shields.io/badge/CurseForge-Download-5b9c51?style=flat"></a>
 
 [简体中文](README.zh-CN.md)
 
