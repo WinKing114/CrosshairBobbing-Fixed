@@ -1,0 +1,68 @@
+# Changelog (technical)
+
+This is the maintainer-facing engineering record: class names, mixins, tests, hashes and verification scope. Entries are kept verbatim as written at release time and are not rewritten afterwards.
+
+The player-facing record is [../CHANGELOG.md](../CHANGELOG.md). Read that one to learn what changed in game; read this one when you are debugging.
+
+---
+
+# Changelog
+
+All notable changes to **CrosshairBobbing Fixed** are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version number of each release tracks the upstream Crosshair Bobbing release it forks from.
+
+## [1.11.0] - 2026-11-28
+
+Crosshair transforms reuse buffers instead of allocating per frame, and the animation clocks move from wall-clock milliseconds to `System.nanoTime()`.
+
+### Added
+- **`CrosshairConfig`** (`src/main/java/krash220/xbob/CrosshairConfig.java`) holds the eight animation switches — `bob`, `sneak`, `item`, `aim`, `spear`, `xbow`, `eat`, `atk`, all defaulting to `true` — and owns `Config.define` / `load` / `registerGui`. Existing keys in `config/xbob.json` keep working.
+- **`CrosshairTransformPipeline`** carries the per-frame transform that used to sit in `MainMod`, and writes position and rotation into reusable `float[4]` buffers.
+- **`CrosshairAnimationState`** records attacks and critical hits from `System.nanoTime()`, with `ATTACK_ANIM_NANOS = 200_000_000L` and `CRIT_ANIM_NANOS = 300_000_000L`.
+- **`CrosshairEasing`** provides unboxed `sin`, `fract`, `lerp` and `damp` helpers in place of the `Function<Double, Double>` interpolation.
+- **`MatrixStack.transformPoint(float x, float y, float z, float w, float[] out4)`** writes the transformed point into a caller-owned array, and is added to every platform copy of `MatrixStack`.
+- `mixin.json` in every platform module declares `"minVersion": "0.8"`.
+
+### Changed
+- **`MainMod`** drops from 229 lines to 25 and now only wires the pipeline, the attack callback and the config.
+- **`Render.getCenterDepth`** returns the depth of `mc.hitResult` when the crosshair already hit something, caches the value per tick, and caps it at `MAX_DEPTH` (128) instead of falling back to 1000.
+- **`GuiBus`** keeps one `MatrixStack` and rebinds it through `wrapPose(PoseStack)`, so the crosshair hooks stop building a new stack per frame.
+
+### Fixed
+- **Frame-rate independence**: attack and critical-hit animations read `System.nanoTime()` with the frame delta clamped to 0-0.05 s, so a wall-clock adjustment can no longer stretch or skip an animation.
+- **`PlayerBus`** re-registered its Forge listener on every `registerAttack` call because `registered` was never set; the flag is now set after the first registration.
+
+## Source publication documentation - 2026-11-11
+
+Documentation-only update, no implementation changes.
+
+### Added
+- Maintainer attribution, installation instructions and a separate [TESTING.md](TESTING.md).
+
+### Changed
+- Clarified that Forge 1.17 is unsupported (the target is 1.17.1), that Quilt functionality is inactive, and that prior game testing covers Minecraft 1.20.1 / Forge 47.4.28 only.
+
+## [1.10.1] - 2026-11-11
+
+First release of this unofficial fix branch, based on upstream 1.10.
+
+### Fixed
+- **Startup**: skip unsupported loaders gracefully instead of crashing when Quilt is misdetected or core-class injection fails (upstream issues #11, #18).
+- **Attack indicator**: confine the matrix transform to the whole `Gui.renderCrosshair` body on Forge 1.20 / 1.20.1 / 1.20.2, so the vanilla crosshair and its own attack indicator bob and rotate together while health bars, the hotbar, the hotbar attack indicator and third-party HUD elements keep their placement (MC百科 comment #30, issues #3 / #6 / #13). No animation is disabled to hide the problem.
+- **Config**: fall back to defaults and rewrite a valid `config/xbob.json` when the file is corrupted or mistyped, instead of disabling the mod.
+- **CameraOverhaul**: catch the `LinkageError` instead of linking against the mod directly, so a mismatched version no longer crashes the game.
+- **Matrix stack**: restore the stack in a fallback path when the primary restore does not run.
+- **Entrypoints**: print the stack trace of a failed entrypoint instead of swallowing it.
+- **Build**: drop the dead TaCZ Maven dependency (`maven.modrinth:timeless-and-classics-zero:kjph7s7Y`) that broke `gradle buildMod`.
+- **Window title**: remove the leftover `@Overwrite` that appended debug text.
+
+### Changed
+- Version metadata set to 1.10.1, and the licence corrected to GPL-3.0-only to match `LICENSE`.
+- Unsupported Minecraft versions show a clear error instead of loading the wrong core, and the snapshot version mapping is corrected.
+- README gains build instructions and support notes; the `en_us` "Corsshair" typo is fixed.
+
+### Known limitations
+- In-game testing covers Minecraft 1.20.1 / Forge 47.4.28 only. The historical build covered the included version modules, and other combinations were not game-tested. See [TESTING.md](TESTING.md).
+- The precise `renderCrosshair` scope applies to Forge 1.20.x. Fabric builds and older Forge builds keep the earlier behaviour.
+- Third-party crosshair and HUD combinations were not tested, and the charge bar (#6) plus upstream issues #12, #13, #14 and #16 remain unresolved.
+
+See [docs/修复记录.md](docs/修复记录.md) and [docs/测试结果.md](docs/测试结果.md) for the full record (Chinese).
