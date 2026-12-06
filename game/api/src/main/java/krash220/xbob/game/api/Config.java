@@ -12,5 +12,11 @@ public class Config {
 
     public static boolean check(String key) {return false;}
 
+    public static void defineFloat(String key, float defaultValue, float minValue, float maxValue) {}
+
+    public static void setFloat(String key, float value) {}
+
+    public static float getFloat(String key) {return 0.0f;}
+
     public static void registerGui() {}
 }

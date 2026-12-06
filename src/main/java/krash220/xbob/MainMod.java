@@ -2,6 +2,7 @@ package krash220.xbob;
 
 import krash220.xbob.game.api.Loader;
 import krash220.xbob.game.api.Logger;
+import krash220.xbob.game.api.Player;
 import krash220.xbob.game.api.bus.GuiBus;
 import krash220.xbob.game.api.bus.PlayerBus;
 
@@ -19,7 +20,13 @@ public class MainMod {
         CrosshairConfig.init();
     }
 
-    public void onAttack(float damage) {
-        this.animationState.recordAttack(damage, System.nanoTime());
+    private void onAttack(float damage, boolean directHit, boolean critical) {
+        // Only a positive ordinary direct hit can consume the local hand swing.
+        boolean quickHit = directHit && !critical && damage > 0.01f;
+        long nowNanos = System.nanoTime();
+        this.animationState.recordAttack(damage, critical,
+            quickHit ? Player.swingId(false) : 0L,
+            quickHit ? Player.swingId(true) : 0L,
+            nowNanos);
     }
 }

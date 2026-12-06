@@ -10,6 +10,15 @@ The player-facing record is [../CHANGELOG.md](../CHANGELOG.md). Read that one to
 
 All notable changes to **CrosshairBobbing Fixed** are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version number of each release tracks the upstream Crosshair Bobbing release it forks from.
 
+## [1.11.1] - Local candidate
+
+- **`Render.getCenterDepth(float maxDepth)`** uses the camera's visual block shapes with fluids excluded. Forge 1.20 no longer substitutes the interaction hit or caches a cross-frame result. All adapters limit the ray to the existing 128-block effective depth ceiling.
+- **`CrosshairTransformPipeline`** follows the hand renderer's equip progress directly with the original translation coefficients. Inverse-depth smoothing remains for depth-dependent camera movement.
+- **Ordinary melee feedback**: A 150 ms smoothstep return preserves the original 15–25° and 1.4–2.0× peak ranges. The scale tail is suppressed only while the matching vanilla hand swing is still active; a new swing is not suppressed. The 300 ms critical curve, block-break curve and blocked-hit shake are not retuned.
+- **Attack classification**: `PlayerBus.AttackHandler` carries strength, direct-hit origin and a separate critical flag without boxing. The local attack target scopes Forge's resolved `CriticalHitEvent` and Fabric's pre-cooldown vanilla critical criteria. Damage-only fallback remains for feedback outside this path.
+- **Rendering hot path**: Skip depth sampling on depth-independent projections and skip identity HUD transforms. Near-wall walking still requires real visual clips and costs more in the tested setup than the former interaction shortcut; no whole-game FPS gain is claimed.
+- **Verification**: Gradle `:buildMod` with all 12 platform cores; isolated Minecraft 1.20.1 switch and combat checks. See [../TESTING.md](../TESTING.md) for the measured results and scope.
+
 ## [1.11.0] - 2026-11-28
 
 Crosshair transforms reuse buffers instead of allocating per frame, and the animation clocks move from wall-clock milliseconds to `System.nanoTime()`.

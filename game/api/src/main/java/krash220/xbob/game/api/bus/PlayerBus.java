@@ -1,8 +1,11 @@
 package krash220.xbob.game.api.bus;
 
-import java.util.function.Consumer;
-
 public class PlayerBus {
 
-    public static void registerAttack(Consumer<Float> attack) {throw new UnsupportedOperationException();}
+    @FunctionalInterface
+    public interface AttackHandler {
+        void onAttack(float damage, boolean directHit, boolean critical);
+    }
+
+    public static void registerAttack(AttackHandler attack) {throw new UnsupportedOperationException();}
 }

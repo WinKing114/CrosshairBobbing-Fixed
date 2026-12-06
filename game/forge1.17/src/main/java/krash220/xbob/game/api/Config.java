@@ -33,39 +33,89 @@ public class Config {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Map<String, Boolean> DEFAULT = new LinkedHashMap<>();
-    private static final Map<String, Boolean> CONFIG = new HashMap<>();
+    private static final Map<String, Boolean> CONFIG = new LinkedHashMap<>();
+    private static final Map<String, Float> FLOAT_DEFAULT = new LinkedHashMap<>();
+    private static final Map<String, Float> FLOAT_MIN = new LinkedHashMap<>();
+    private static final Map<String, Float> FLOAT_MAX = new LinkedHashMap<>();
+    private static final Map<String, Float> FLOAT_CONFIG = new LinkedHashMap<>();
 
-    @SuppressWarnings({ "rawtypes", "unchecked" })
     public static void load() {
         File config = new File(FMLPaths.CONFIGDIR.get().toFile(), "${MOD_ID}.json");
 
         if (!config.exists()) {
             save();
+            return;
         }
+
+        boolean needsSave = false;
 
         try (FileInputStream fis = new FileInputStream(config)) {
             Object parsed = GSON.fromJson(new InputStreamReader(fis, StandardCharsets.UTF_8), Object.class);
 
             if (parsed instanceof Map) {
-                for (Map.Entry<?, ?> entry : ((Map<?, ?>) parsed).entrySet()) {
+                Map<?, ?> map = (Map<?, ?>) parsed;
+                int loadedKeys = 0;
+
+                for (Map.Entry<?, ?> entry : map.entrySet()) {
                     Object key = entry.getKey();
                     Object value = entry.getValue();
 
-                    if (key instanceof String && value instanceof Boolean && DEFAULT.containsKey(key)) {
-                        CONFIG.put((String) key, (Boolean) value);
+                    if (!(key instanceof String)) {
+                        continue;
+                    }
+
+                    String k = (String) key;
+                    if (value instanceof Boolean && DEFAULT.containsKey(k)) {
+                        CONFIG.put(k, (Boolean) value);
+                        loadedKeys++;
+                    } else if (value instanceof Number && FLOAT_DEFAULT.containsKey(k)) {
+                        float raw = ((Number) value).floatValue();
+                        if (!Float.isNaN(raw) && !Float.isInfinite(raw)) {
+                            float clamped = clampFloat(k, raw);
+                            FLOAT_CONFIG.put(k, clamped);
+                            if (Math.abs(clamped - raw) > 1.0e-6f) {
+                                needsSave = true;
+                            }
+                            loadedKeys++;
+                        } else {
+                            needsSave = true;
+                        }
                     }
                 }
+
+                if (loadedKeys < DEFAULT.size() + FLOAT_DEFAULT.size()) {
+                    needsSave = true;
+                }
+            } else {
+                needsSave = true;
             }
         } catch (IOException | RuntimeException e) {
             // 配置损坏或字段类型不匹配：回退默认值并重写，避免启动时崩溃
             CONFIG.clear();
             CONFIG.putAll(DEFAULT);
+            FLOAT_CONFIG.clear();
+            FLOAT_CONFIG.putAll(FLOAT_DEFAULT);
+            save();
+            return;
+        }
+
+        if (needsSave) {
             save();
         }
     }
 
     public static void save() {
-        String cfg = GSON.toJson(CONFIG);
+        Map<String, Object> combined = new LinkedHashMap<>();
+        for (Map.Entry<String, Boolean> entry : DEFAULT.entrySet()) {
+            Boolean val = CONFIG.get(entry.getKey());
+            combined.put(entry.getKey(), val != null ? val : entry.getValue());
+        }
+        for (Map.Entry<String, Float> entry : FLOAT_DEFAULT.entrySet()) {
+            Float val = FLOAT_CONFIG.get(entry.getKey());
+            combined.put(entry.getKey(), val != null ? val : entry.getValue());
+        }
+
+        String cfg = GSON.toJson(combined);
 
         try (FileOutputStream fis = new FileOutputStream(new File(FMLPaths.CONFIGDIR.get().toFile(), "${MOD_ID}.json"))) {
             fis.write(cfg.getBytes(StandardCharsets.UTF_8));
@@ -91,6 +141,48 @@ public class Config {
         Boolean def = DEFAULT.get(key);
 
         return def != null && def.booleanValue();
+    }
+
+    public static void defineFloat(String key, float defaultValue, float minValue, float maxValue) {
+        float lo = Math.min(minValue, maxValue);
+        float hi = Math.max(minValue, maxValue);
+        float clamped = Math.max(lo, Math.min(hi, defaultValue));
+        FLOAT_MIN.put(key, lo);
+        FLOAT_MAX.put(key, hi);
+        FLOAT_DEFAULT.put(key, clamped);
+        FLOAT_CONFIG.put(key, clamped);
+    }
+
+    public static void setFloat(String key, float value) {
+        if (Float.isNaN(value) || Float.isInfinite(value)) {
+            return;
+        }
+        FLOAT_CONFIG.put(key, clampFloat(key, value));
+    }
+
+    public static float getFloat(String key) {
+        Float val = FLOAT_CONFIG.get(key);
+
+        if (val != null) {
+            return val.floatValue();
+        }
+
+        Float def = FLOAT_DEFAULT.get(key);
+
+        return def != null ? def.floatValue() : 0.0f;
+    }
+
+    private static float clampFloat(String key, float value) {
+        Float lo = FLOAT_MIN.get(key);
+        Float hi = FLOAT_MAX.get(key);
+        float result = value;
+        if (lo != null && result < lo.floatValue()) {
+            result = lo.floatValue();
+        }
+        if (hi != null && result > hi.floatValue()) {
+            result = hi.floatValue();
+        }
+        return result;
     }
 
     @SuppressWarnings({ "unchecked", "rawtypes" })

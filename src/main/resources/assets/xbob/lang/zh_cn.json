@@ -1,7 +1,7 @@
 {
     "modmenu.nameTranslation.${MOD_ID}": "准星摇晃",
     "modmenu.descriptionTranslation.${MOD_ID}": "令准星跟随视角摇晃。",
-    "${MOD_ID}.config.title": "准星摇晃 配置",
+    "${MOD_ID}.config.title": "准星摇晃配置",
     "${MOD_ID}.config.bob": "跟随视角摇晃",
     "${MOD_ID}.config.sneak": "潜行动画",
     "${MOD_ID}.config.item": "物品切换动画",

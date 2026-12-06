@@ -84,9 +84,9 @@ public class Render {
             rotZ += event.getRoll();
         }
 
-        mat.rotate((float) rotZ, 0, 0, 1);
-        mat.rotate((float) rotX, 1, 0, 0);
-        mat.rotate((float) rotY, 0, 1, 0);
+        if (rotZ != 0.0) mat.rotate((float) rotZ, 0, 0, 1);
+        if (rotX != 0.0) mat.rotate((float) rotX, 1, 0, 0);
+        if (rotY != 0.0) mat.rotate((float) rotY, 0, 1, 0);
     }
 
     public static void updateCameraMatrix(MatrixStack mat, float partialTicks) {
@@ -116,25 +116,18 @@ public class Render {
         }
     }
 
-    public static float getCenterDepth() {
+    public static float getCenterDepth(float maxDepth) {
         Minecraft mc = Minecraft.getInstance();
         Entity entity = mc.getCameraEntity();
-        float partialTicks = mc.getFrameTime();
-
-        if (entity != null && mc.level != null) {
-            Vec3 vec3 = entity.getEyePosition(partialTicks);
-            Vec3 vec31 = entity.getViewVector(partialTicks);
-            Vec3 vec32 = vec3.add(vec31.x * 1000F, vec31.y * 1000F, vec31.z * 1000F);
-            HitResult result = mc.level.clip(new ClipContext(vec3, vec32, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, entity));
-
-            if (result.getType() != HitResult.Type.MISS) {
-                Vec3 begin = entity.getEyePosition(partialTicks);
-                Vec3 end = result.getLocation();
-
-                return (float) end.distanceTo(begin);
-            }
+        if (entity == null || mc.level == null) {
+            return maxDepth;
         }
 
-        return 1000F;
+        float partialTicks = mc.getFrameTime();
+        Vec3 eye = entity.getEyePosition(partialTicks);
+        Vec3 view = entity.getViewVector(partialTicks);
+        Vec3 end = eye.add(view.x * maxDepth, view.y * maxDepth, view.z * maxDepth);
+        HitResult result = mc.level.clip(new ClipContext(eye, end, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, entity));
+        return result.getType() != HitResult.Type.MISS ? (float) result.getLocation().distanceTo(eye) : maxDepth;
     }
 }

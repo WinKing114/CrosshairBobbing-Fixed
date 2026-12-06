@@ -95,25 +95,18 @@ public class Render {
         }
     }
 
-    public static float getCenterDepth() {
+    public static float getCenterDepth(float maxDepth) {
         Minecraft mc = Minecraft.getInstance();
         Entity entity = mc.getCameraEntity();
-        float partialTicks = mc.getFrameTime();
-
-        if (entity != null && mc.level != null) {
-            Vector3d vector3d = entity.getEyePosition(partialTicks);
-            Vector3d vector3d1 = entity.getViewVector(partialTicks);
-            Vector3d vector3d2 = vector3d.add(vector3d1.x * 1000F, vector3d1.y * 1000F, vector3d1.z * 1000F);
-            RayTraceResult result = mc.level.clip(new RayTraceContext(vector3d, vector3d2, RayTraceContext.BlockMode.VISUAL, RayTraceContext.FluidMode.NONE, entity));
-
-            if (result.getType() != RayTraceResult.Type.MISS) {
-                Vector3d begin = entity.getEyePosition(partialTicks);
-                Vector3d end = result.getLocation();
-
-                return (float) end.distanceTo(begin);
-            }
+        if (entity == null || mc.level == null) {
+            return maxDepth;
         }
 
-        return 1000F;
+        float partialTicks = mc.getFrameTime();
+        Vector3d eye = entity.getEyePosition(partialTicks);
+        Vector3d view = entity.getViewVector(partialTicks);
+        Vector3d end = eye.add(view.x * maxDepth, view.y * maxDepth, view.z * maxDepth);
+        RayTraceResult result = mc.level.clip(new RayTraceContext(eye, end, RayTraceContext.BlockMode.VISUAL, RayTraceContext.FluidMode.NONE, entity));
+        return result.getType() != RayTraceResult.Type.MISS ? (float) result.getLocation().distanceTo(eye) : maxDepth;
     }
 }

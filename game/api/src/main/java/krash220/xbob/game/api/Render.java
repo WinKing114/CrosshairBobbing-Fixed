@@ -20,7 +20,8 @@ public class Render {
 
     public static void distortion(MatrixStack mat, float partialTicks) {throw new UnsupportedOperationException();}
 
-    public static float getCenterDepth() {throw new UnsupportedOperationException();}
+    /** Distance to the first block's visual shape, or maxDepth if there is no hit. */
+    public static float getCenterDepth(float maxDepth) {throw new UnsupportedOperationException();}
 
     public static void modCamera(MatrixStack mat) {throw new UnsupportedOperationException();}
 }

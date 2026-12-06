@@ -84,9 +84,9 @@ public class Render {
             rotZ += event.getRoll();
         }
 
-        mat.rotate((float) rotZ, 0, 0, 1);
-        mat.rotate((float) rotX, 1, 0, 0);
-        mat.rotate((float) rotY, 0, 1, 0);
+        if (rotZ != 0.0) mat.rotate((float) rotZ, 0, 0, 1);
+        if (rotX != 0.0) mat.rotate((float) rotX, 1, 0, 0);
+        if (rotY != 0.0) mat.rotate((float) rotY, 0, 1, 0);
     }
 
     public static void updateCameraMatrix(MatrixStack mat, float partialTicks) {
@@ -116,53 +116,19 @@ public class Render {
         }
     }
 
-    private static final float MAX_DEPTH = 128.0F;
-    private static int cachedDepthTick = Integer.MIN_VALUE;
-    private static double cachedEyeX, cachedEyeY, cachedEyeZ;
-    private static double cachedViewX, cachedViewY, cachedViewZ;
-    private static float cachedDepth = MAX_DEPTH;
-
-    public static float getCenterDepth() {
+    public static float getCenterDepth(float maxDepth) {
         Minecraft mc = Minecraft.getInstance();
         Entity entity = mc.getCameraEntity();
         if (entity == null || mc.level == null) {
-            return MAX_DEPTH;
+            return maxDepth;
         }
 
         float partialTicks = mc.getFrameTime();
         Vec3 eye = entity.getEyePosition(partialTicks);
-
-        // Fast path: reuse Minecraft's current crosshair hitResult when it already hit a block/entity
-        HitResult crosshairHit = mc.hitResult;
-        if (crosshairHit != null && crosshairHit.getType() != HitResult.Type.MISS) {
-            float d = (float) crosshairHit.getLocation().distanceTo(eye);
-            cachedDepth = Math.min(d, MAX_DEPTH);
-            return cachedDepth;
-        }
-
         Vec3 view = entity.getViewVector(partialTicks);
-        int tick = entity.tickCount;
-        if (tick == cachedDepthTick
-                && Math.abs(eye.x - cachedEyeX) < 1.0e-3
-                && Math.abs(eye.y - cachedEyeY) < 1.0e-3
-                && Math.abs(eye.z - cachedEyeZ) < 1.0e-3
-                && Math.abs(view.x - cachedViewX) < 5.0e-4
-                && Math.abs(view.y - cachedViewY) < 5.0e-4
-                && Math.abs(view.z - cachedViewZ) < 5.0e-4) {
-            return cachedDepth;
-        }
-
-        Vec3 end = eye.add(view.x * MAX_DEPTH, view.y * MAX_DEPTH, view.z * MAX_DEPTH);
+        Vec3 end = eye.add(view.x * maxDepth, view.y * maxDepth, view.z * maxDepth);
+        // The interaction pick can hit glass outlines or entities that do not stop the visual ray.
         HitResult result = mc.level.clip(new ClipContext(eye, end, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, entity));
-
-        cachedDepthTick = tick;
-        cachedEyeX = eye.x;
-        cachedEyeY = eye.y;
-        cachedEyeZ = eye.z;
-        cachedViewX = view.x;
-        cachedViewY = view.y;
-        cachedViewZ = view.z;
-        cachedDepth = result.getType() != HitResult.Type.MISS ? (float) result.getLocation().distanceTo(eye) : MAX_DEPTH;
-        return cachedDepth;
+        return result.getType() != HitResult.Type.MISS ? (float) result.getLocation().distanceTo(eye) : maxDepth;
     }
 }

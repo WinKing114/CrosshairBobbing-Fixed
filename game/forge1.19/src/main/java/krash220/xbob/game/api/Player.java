@@ -22,6 +22,9 @@ public class Player {
     private static Pose lastPose;
     private static float lastHandHeight;
     private static int lastSlot = -1;
+    private static int lastSwitchSlot = -1;
+    private static Object lastSwitchItem;
+    private static long itemSwitchCount = 0L;
 
     public static float spinProgress(float partialTicks) {
         Minecraft mc = Minecraft.getInstance();
@@ -74,6 +77,16 @@ public class Player {
         }
 
         return 1.0f;
+    }
+
+    public static long swingId(boolean forAttackInput) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
+        if (player == null || mc.gameRenderer.getMainCamera().getEntity() != player || (!forAttackInput && !player.swinging)) {
+            return 0L;
+        }
+        int startTick = forAttackInput ? player.tickCount + 1 : player.tickCount - player.swingTime;
+        return ((long) player.getId() << 32) | Integer.toUnsignedLong(startTick);
     }
 
     public static float usingItemProgress(float partialTicks) {
@@ -163,6 +176,16 @@ public class Player {
         if (camera.getEntity() == player && !player.isHandsBusy() && !player.isUsingItem() && !player.swinging) {
             if (!(TacZ.loaded() && (IGun.mainhandHoldGun(player) || accessor.getMainHandItem().getItem() instanceof IGun))) {
                 float height = (accessor.getMainHandHeight() - accessor.getPrevMainHandHeight()) * partialTicks + accessor.getPrevMainHandHeight();
+                int currentSlot = player.getInventory().selected;
+                Object currentItem = player.getMainHandItem().getItem();
+                if (lastSwitchSlot == -1) {
+                    lastSwitchSlot = currentSlot;
+                    lastSwitchItem = currentItem;
+                } else if (currentSlot != lastSwitchSlot || currentItem != lastSwitchItem) {
+                    lastSwitchSlot = currentSlot;
+                    lastSwitchItem = currentItem;
+                    itemSwitchCount++;
+                }
 
                 if (player.getMainHandItem().getItem() == accessor.getMainHandItem().getItem() && lastSlot == player.getInventory().selected) {
                     lastHandHeight = Math.max(lastHandHeight, height);
@@ -179,6 +202,10 @@ public class Player {
 
         lastHandHeight = 1.0f;
         return 1.0f;
+    }
+
+    public static long itemSwitchId() {
+        return itemSwitchCount;
     }
 
     public enum ItemType {

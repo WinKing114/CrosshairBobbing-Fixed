@@ -33,6 +33,18 @@ dependencies {
     modbaseImplementation 'net.fabricmc:fabric-loader:0.14.14'
 }
 
+tasks.register('verifyOptionA', JavaExec) {
+    group = 'verification'
+    description = 'Runs zero-dependency offline unit and mathematical verification tests for Option A.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'krash220.xbob.CrosshairOptionATest'
+}
+
+tasks.named('test') {
+    dependsOn tasks.named('verifyOptionA')
+}
+
 jar {
     manifest {
         attributes([

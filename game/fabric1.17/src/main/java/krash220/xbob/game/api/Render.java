@@ -95,25 +95,18 @@ public class Render {
         }
     }
 
-    public static float getCenterDepth() {
+    public static float getCenterDepth(float maxDepth) {
         MinecraftClient mc = MinecraftClient.getInstance();
         Entity entity = mc.getCameraEntity();
-        float partialTicks = mc.getTickDelta();
-
-        if (entity != null && mc.world != null) {
-            Vec3d vec3d = entity.getCameraPosVec(partialTicks);
-            Vec3d vec3d2 = entity.getRotationVec(partialTicks);
-            Vec3d vec3d3 = vec3d.add(vec3d2.x * 1000F, vec3d2.y * 1000F, vec3d2.z * 1000F);
-            HitResult result = mc.world.raycast(new RaycastContext(vec3d, vec3d3, RaycastContext.ShapeType.VISUAL, RaycastContext.FluidHandling.NONE, entity));
-
-            if (result.getType() != HitResult.Type.MISS) {
-                Vec3d begin = entity.getCameraPosVec(partialTicks);
-                Vec3d end = result.getPos();
-
-                return (float) end.distanceTo(begin);
-            }
+        if (entity == null || mc.world == null) {
+            return maxDepth;
         }
 
-        return 1000F;
+        float partialTicks = mc.getTickDelta();
+        Vec3d eye = entity.getCameraPosVec(partialTicks);
+        Vec3d view = entity.getRotationVec(partialTicks);
+        Vec3d end = eye.add(view.x * maxDepth, view.y * maxDepth, view.z * maxDepth);
+        HitResult result = mc.world.raycast(new RaycastContext(eye, end, RaycastContext.ShapeType.VISUAL, RaycastContext.FluidHandling.NONE, entity));
+        return result.getType() != HitResult.Type.MISS ? (float) result.getPos().distanceTo(eye) : maxDepth;
     }
 }

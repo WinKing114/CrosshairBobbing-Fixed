@@ -6,14 +6,18 @@ import krash220.xbob.game.api.Render;
 import krash220.xbob.game.api.math.MatrixStack;
 
 /**
- * Zero-allocation crosshair transform pipeline.
- * All per-frame scratch buffers are reused; no boxed lambdas or temporary vectors are created.
+ * Crosshair transform pipeline with reusable projection buffers.
  */
 public final class CrosshairTransformPipeline {
+
+    private static final float PROJECTION_NOISE = 1.0e-6f;
 
     private final MatrixStack cameraMatrix = new MatrixStack();
     private final float[] posScratch = new float[4];
     private final float[] rotScratch = new float[4];
+    private final float[] itemBaseScratch = new float[4];
+    private final float[] itemShiftedScratch = new float[4];
+    private final float[] itemDeltaScratch = new float[2];
     private final CrosshairAnimationState state;
 
     public CrosshairTransformPipeline(CrosshairAnimationState state) {
@@ -24,6 +28,8 @@ public final class CrosshairTransformPipeline {
         mat.push();
 
         if (Render.isDebugCrosshair()) {
+            this.state.resetDepth();
+            this.state.resetItemSwitch();
             return;
         }
 
@@ -39,15 +45,27 @@ public final class CrosshairTransformPipeline {
             Render.modCamera(this.cameraMatrix);
         }
 
-        float rawItem = 1.0f - Player.changeItemProgress(partialTicks);
-        float item = this.state.smoothItemOffset(rawItem, dt);
-        if (CrosshairConfig.isEnabled(CrosshairConfig.ITEM)) {
-            this.cameraMatrix.translate(item * 0.08, item * -0.3, 0.0);
-        }
+        // Option A: trigger a short, attack-cooldown-decoupled pulse on item switch,
+        // then project the item channel separately with its own depth floor and NDC soft cap.
+        boolean itemEnabled = CrosshairConfig.isEnabled(CrosshairConfig.ITEM);
+        float rawItem = itemEnabled ? 1.0f - Player.changeItemProgress(partialTicks) : 0.0f;
+        long itemSwitchId = itemEnabled ? Player.itemSwitchId() : 0L;
+        float itemPulse = this.state.updateItemSwitch(
+                rawItem, itemSwitchId, itemEnabled, CrosshairConfig.getItemSwitchDurationMs(), nowNanos);
+        float itemStrength = itemEnabled ? CrosshairConfig.getItemSwitchStrength() : 0.0f;
+        float itemMaxNdc = itemEnabled ? CrosshairConfig.getItemSwitchMaxNdc() : 0.0f;
+        boolean hasItemOffset = itemPulse > 0.0f && itemStrength > 0.0f && itemMaxNdc > 0.0f;
 
-        float dist = this.state.smoothDepth(Render.getCenterDepth(), dt);
-        this.cameraMatrix.transformPoint(0.0f, 0.0f, -dist, 1.0f, this.posScratch);
-        this.cameraMatrix.transformPoint(0.0f, 1.0f, -dist, 1.0f, this.rotScratch);
+        float dist = 0.0f;
+        boolean haveDepth = false;
+        if (!hasItemOffset && this.projectWithoutDepth()) {
+            this.state.resetDepth();
+        } else {
+            dist = this.state.smoothDepth(Render.getCenterDepth(CrosshairAnimationState.MAX_DEPTH), dt);
+            haveDepth = true;
+            this.cameraMatrix.transformPoint(0.0f, 0.0f, -dist, 1.0f, this.posScratch);
+            this.cameraMatrix.transformPoint(0.0f, 1.0f, -dist, 1.0f, this.rotScratch);
+        }
 
         float invPosW = this.posScratch[3] != 0.0f ? 1.0f / this.posScratch[3] : 1.0f;
         float invRotW = this.rotScratch[3] != 0.0f ? 1.0f / this.rotScratch[3] : 1.0f;
@@ -59,12 +77,34 @@ public final class CrosshairTransformPipeline {
 
         float angle = (float) Math.toDegrees(Math.atan2(rotOffX, rotOffY));
 
-        boolean attackBlockingSwing = !CrosshairConfig.isEnabled(CrosshairConfig.ATK) || this.state.isAttackActive(nowNanos);
-        float swing = attackBlockingSwing ? 1.0f : Player.swingProgress(partialTicks);
-        float scale = 1.0f + CrosshairEasing.sinInterp(swing, 0.5 * Math.PI, Math.PI) * 0.2f;
+        if (hasItemOffset && haveDepth && CrosshairItemSwitchMath.computeItemSwitchNdcOffset(
+                this.cameraMatrix,
+                dist,
+                itemPulse,
+                itemStrength,
+                CrosshairConfig.getItemSwitchMinDepth(),
+                itemMaxNdc,
+                CrosshairConfig.getItemSwitchHorizontalScale(),
+                this.itemBaseScratch,
+                this.itemShiftedScratch,
+                this.itemDeltaScratch)) {
+            offsetX += this.itemDeltaScratch[0];
+            offsetY += this.itemDeltaScratch[1];
+        }
+
+        boolean attack = CrosshairConfig.isEnabled(CrosshairConfig.ATK);
+        boolean attacking = attack && this.state.isAttackActive(nowNanos);
+        float swing = attack && !attacking ? Player.swingProgress(partialTicks) : 1.0f;
+        if (attack && !attacking && this.state.hasHitSwing()) {
+            swing = this.state.filterHitSwing(swing, swing < 1.0f ? Player.swingId(false) : 0L);
+        }
+        float scale = swing < 1.0f ? 1.0f + CrosshairEasing.sinInterp(swing, 0.5 * Math.PI, Math.PI) * 0.2f : 1.0f;
 
         if (CrosshairConfig.isEnabled(CrosshairConfig.SPEAR)) {
-            angle += CrosshairEasing.sinInterp(Player.spinProgress(partialTicks), 0.0, 0.5 * Math.PI) * -720.0f;
+            float spin = Player.spinProgress(partialTicks);
+            if (spin != 0.0f) {
+                angle += CrosshairEasing.sinInterp(spin, 0.0, 0.5 * Math.PI) * -720.0f;
+            }
         }
 
         if (CrosshairConfig.isEnabled(CrosshairConfig.SNEAK)) {
@@ -75,7 +115,7 @@ public final class CrosshairTransformPipeline {
         }
 
         ItemType using = Player.getUsingType();
-        float usingProgress = Player.usingItemProgress(partialTicks);
+        float usingProgress = using == ItemType.NONE ? 1.0f : Player.usingItemProgress(partialTicks);
 
         if (using == ItemType.EATING && CrosshairConfig.isEnabled(CrosshairConfig.EAT)) {
             if (usingProgress < 0.2f) {
@@ -106,40 +146,86 @@ public final class CrosshairTransformPipeline {
         scale *= aim * 0.5f + 1.0f;
         float scaleBow = 1.0f - aim * 0.6f;
 
-        if (CrosshairConfig.isEnabled(CrosshairConfig.ATK) && this.state.isAttackActive(nowNanos)) {
+        if (attacking) {
+            float x = CrosshairEasing.progressNanos(
+                this.state.getAttackAnimStartNanos(), this.state.getAttackAnimDurationNanos(), nowNanos
+            );
             if (this.state.isCrit()) {
-                float x = CrosshairEasing.progressNanos(
-                    this.state.getAttackAnimStartNanos(),
-                    CrosshairAnimationState.CRIT_ANIM_NANOS,
-                    nowNanos
-                );
                 angle += CrosshairEasing.sinInterp(x, 0.0, 0.5 * Math.PI) * 360.0f * this.state.getCritDir();
                 scale *= CrosshairEasing.sinInterp(x, 0.0, Math.PI) * (CrosshairAnimationState.CRIT_SCALE - 1.0f) + 1.0f;
             } else {
-                float x = CrosshairEasing.progressNanos(
-                    this.state.getAttackAnimStartNanos(),
-                    CrosshairAnimationState.ATTACK_ANIM_NANOS,
-                    nowNanos
-                );
                 float dmg = this.state.getAttackDamage();
                 if (dmg > 0.01f) {
-                    angle += CrosshairEasing.sinInterp(x, 0.5 * Math.PI, Math.PI) * dmg * this.state.getAttackAnimDegree();
-                    scale *= CrosshairEasing.sinInterp(x, 0.5 * Math.PI, Math.PI) * dmg * (this.state.getAttackAnimScale() - 1.0f) + 1.0f;
+                    // Keep the original kick at x=0, but ease to rest without a hard stop.
+                    float decay = this.state.isQuickHit() ? (1.0f - x) * (1.0f - x) * (1.0f + 2.0f * x)
+                        : CrosshairEasing.sinInterp(x, 0.5 * Math.PI, Math.PI);
+                    float impact = decay * dmg;
+                    angle += impact * this.state.getAttackAnimDegree();
+                    scale *= impact * (this.state.getAttackAnimScale() - 1.0f) + 1.0f;
                 } else {
                     offsetX += CrosshairEasing.sinInterp(x, 0.0, 4.0 * Math.PI) * 0.01f;
                 }
             }
         }
 
+        boolean offset = offsetX != 0.0f || offsetY != 0.0f;
+        if (!offset && angle == 0.0f && scale == 1.0f && scaleBow == 1.0f) {
+            return;
+        }
+
         float halfWidth = Render.getScaledWidth() * 0.5f;
         float halfHeight = Render.getScaledHeight() * 0.5f;
-
         mat.translate(halfWidth, halfHeight, 0.0);
-        mat.translate(offsetX * halfWidth, -offsetY * halfHeight, 0.0);
-        mat.rotate(angle, 0.0f, 0.0f, 1.0f);
-        mat.scale(scale, scale, scale);
-        mat.scale(1.0f, scaleBow, 1.0f);
+        if (offset) {
+            mat.translate(offsetX * halfWidth, -offsetY * halfHeight, 0.0);
+        }
+        if (angle != 0.0f) {
+            mat.rotate(angle, 0.0f, 0.0f, 1.0f);
+        }
+        if (scale != 1.0f) {
+            mat.scale(scale, scale, scale);
+        }
+        if (scaleBow != 1.0f) {
+            mat.scale(1.0f, scaleBow, 1.0f);
+        }
         mat.translate(-halfWidth, -halfHeight, 0.0);
+    }
+
+    private boolean projectWithoutDepth() {
+        // With no X/Y/W translation and no Y-to-W term, depth cancels out of the
+        // projected center and only changes the length (not angle) of the up vector.
+        this.cameraMatrix.transformPoint(0.0f, 0.0f, 0.0f, 1.0f, this.posScratch);
+        float tx = Math.abs(this.posScratch[0]);
+        float ty = Math.abs(this.posScratch[1]);
+        float tw = Math.abs(this.posScratch[3]);
+        if (!(tx <= PROJECTION_NOISE && ty <= PROJECTION_NOISE && tw <= PROJECTION_NOISE)) {
+            return false;
+        }
+        this.cameraMatrix.transformPoint(0.0f, 1.0f, 0.0f, 0.0f, this.rotScratch);
+        float uw = Math.abs(this.rotScratch[3]);
+        if (!(uw <= PROJECTION_NOISE)) {
+            return false;
+        }
+        this.cameraMatrix.transformPoint(0.0f, 0.0f, -1.0f, 0.0f, this.posScratch);
+        float fw = this.posScratch[3];
+        if (!(fw > 0.0f)) {
+            return false;
+        }
+        if ((tx != 0.0f || ty != 0.0f || tw != 0.0f || uw != 0.0f) && !this.onlyProjectionNoise(fw)) {
+            return false;
+        }
+        this.rotScratch[0] += this.posScratch[0];
+        this.rotScratch[1] += this.posScratch[1];
+        this.rotScratch[3] = fw;
+        return true;
+    }
+
+    private boolean onlyProjectionNoise(float fw) {
+        // Walking bob can decay to a tiny nonzero tail. Ignore that tail only on
+        // well-conditioned projections: < 0.000009 NDC shift even at depth 0.5.
+        return fw >= 0.5f
+            && Math.abs(this.posScratch[0]) <= fw && Math.abs(this.posScratch[1]) <= fw
+            && Math.max(Math.abs(this.rotScratch[0]), Math.abs(this.rotScratch[1])) >= fw * 0.1f;
     }
 
     public void postRenderCrosshair(MatrixStack mat, float partialTicks) {

@@ -24,11 +24,31 @@ public final class CrosshairEasing {
      * Frame-rate independent exponential damping toward {@code target}.
      */
     public static float damp(float current, float target, float rate, float dtSeconds) {
-        if (dtSeconds <= 0.0f) {
+        if (current == target || dtSeconds <= 0.0f) {
             return current;
         }
         float alpha = 1.0f - (float) Math.exp(-rate * dtSeconds);
         return current + (target - current) * alpha;
+    }
+
+    /**
+     * Smooth C-infinity hyperbolic-tangent soft saturation bounded strictly within {@code (-limit, limit)}.
+     */
+    public static float softCap(float value, float limit) {
+        if (!(limit > 0.0f) || value == 0.0f) {
+            return 0.0f;
+        }
+        return (float) (limit * Math.tanh((double) value / (double) limit));
+    }
+
+    /**
+     * Cubic Hermite smoothstep decay from {@code 1.0} at {@code t = 0} to {@code 0.0} at {@code t = 1},
+     * with zero first derivative at both endpoints.
+     */
+    public static float smoothstepDecay(float t) {
+        float c = clamp01(t);
+        float inv = 1.0f - c;
+        return inv * inv * (1.0f + 2.0f * c);
     }
 
     /**

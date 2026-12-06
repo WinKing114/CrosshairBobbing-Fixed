@@ -2,6 +2,14 @@
 
 All notable changes to **CrosshairBobbing Fixed** are listed here, newest first. Each entry says what changed for you in game; the engineering record lives in [docs/CHANGELOG-TECHNICAL.md](docs/CHANGELOG-TECHNICAL.md).
 
+## [1.11.1] - 2026-12-06
+
+- **Switching items** — Uses a short, configurable crosshair animation with reduced sideways drift and a cap on screen movement. Nearby glass uses the scene's visual depth.
+- **Normal melee hits** — Return to center sooner and avoid repeating the same swing animation. Enchanted normal hits use the normal animation and falling critical hits retain the spin.
+- **Rendering** — Skips depth checks and transforms when they cannot affect the crosshair.
+
+Minecraft 1.20.1 on Forge and Fabric was tested with an earlier build of the melee changes. The final build includes the revised item-switch animation and all 12 platform cores. Other versions and combat mod combinations remain pending.
+
 ## [1.11.0] - 2026-11-28
 
 The crosshair reuses its drawing buffers instead of building new ones every frame, and attack animations now run on a frame-rate-independent clock.
