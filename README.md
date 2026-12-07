@@ -1,36 +1,25 @@
 # CrosshairBobbing Fixed
 
-<img alt="Minecraft 1.16.2-1.20.2" src="https://img.shields.io/badge/Minecraft-1.16.2--1.20.2-5b9c51?style=flat"> <img alt="Forge + Fabric" src="https://img.shields.io/badge/Loader-Forge_%2B_Fabric-5b9c51?style=flat"> <a href="https://github.com/WinKing114/CrosshairBobbing-Fixed"><img alt="GitHub Source" src="https://img.shields.io/badge/GitHub-Source-5b9c51?style=flat"></a> <a href="https://www.curseforge.com/minecraft/mc-mods/crosshairbobbing-fixed/files"><img alt="CurseForge" src="https://img.shields.io/badge/CurseForge-Download-5b9c51?style=flat"></a>
+<img src="https://raw.githubusercontent.com/intergrav/devins-badges/0a3449fd26bf1375d2c5c26f096c8f30aa358766/assets/cozy/supported/forge_64h.png" alt="Forge" height="44"> <img src="https://raw.githubusercontent.com/intergrav/devins-badges/0a3449fd26bf1375d2c5c26f096c8f30aa358766/assets/cozy/supported/fabric_64h.png" alt="Fabric" height="44"> <a href="https://www.curseforge.com/minecraft/mc-mods/crosshairbobbing-fixed/files"><img src="https://raw.githubusercontent.com/intergrav/devins-badges/0a3449fd26bf1375d2c5c26f096c8f30aa358766/assets/cozy/available/curseforge_64h.png" alt="Files on CurseForge" height="44"></a>
 
 [简体中文](README.zh-CN.md)
 
-Turn on View Bobbing and the world moves under a crosshair that stays pinned to the screen centre, so the point you are aiming at slides away from it. This mod moves the crosshair with the camera instead, so it stays on the block or mob you are aiming at, and keeps the original swing, spin and tilt animations.
+With View Bobbing on, your crosshair follows the camera as you walk. Draw a bow and it flattens. Land a critical hit and it spins.
 
-It is an unofficial fork of Krash220's Crosshair Bobbing. This branch fixes the loader crashes, the detached attack indicator and the TaCZ conflict, and publishes the result as CrosshairBobbing Fixed.
+## In game
 
-## Features
-
-- **View bobbing**: with View Bobbing on, the crosshair tracks the camera instead of sitting at the screen centre.
-- **Field of view**: a FOV change or a sprint no longer pushes the crosshair off the target.
-- **Sneaking**: the crosshair tilts while you crouch.
-- **Item use**: it shifts when you switch hotbar slots, spins while a crossbow charges, and tilts while you eat.
-- **Aiming**: it flattens while you draw a bow or trident, and comes back when you release.
-- **Attacks**: it swings on a hit and spins on a critical, and the attack indicator turns with it.
-- **Trident**: the spin attack turns the crosshair with the weapon.
-- **TaCZ**: the transform runs inside TaCZ's own crosshair overlay; if a TaCZ update changes those internals, the integration switches itself off with one log line instead of crashing.
-- **Configuration**: `config/xbob.json` holds one switch per animation (`bob`, `sneak`, `item`, `aim`, `spear`, `xbow`, `eat`, `atk`), all on by default.
-- **Client only**: only the client needs the JAR, and vanilla players can join the same server.
-
-## Compatibility and safety
-
-The mod runs on Minecraft 1.16.2–1.20.2 with Forge or Fabric, and nothing is needed on the server. On Quilt it loads but stays inactive and writes the reason to the log. A Minecraft version outside that range is refused with a clear message instead of loading the wrong core.
-
-If `config/xbob.json` is corrupted or mistyped, the mod rewrites it with defaults instead of switching itself off. A CameraOverhaul version mismatch is skipped instead of crashing the game.
+- Normal melee hits give a short swing. The crosshair attack indicator follows the animation on the Forge 1.20 family.
+- Switching hotbar slots gives the crosshair a small nudge. In 1.11.1 you can tune the motion, including how far it travels.
+- Toggle individual animations in config/xbob.json, including crouching, eating and charging a crossbow.
 
 ## Installation
 
-Drop the JAR into your `mods` folder and remove the original Crosshair Bobbing, which uses the same mod ID. Only the client needs the mod; the server does not. Settings live in `config/xbob.json` and are also editable in the in-game config screen. The fork keeps the upstream GPL-3.0-only licence; see [NOTICE](NOTICE).
+Install the JAR in your client’s mods folder. Remove the original Crosshair Bobbing first because the two share a mod ID. You can play on vanilla servers.
 
-[Download on CurseForge](https://www.curseforge.com/minecraft/mc-mods/crosshairbobbing-fixed/files) · [Changelog](CHANGELOG.md) · [Report an issue](https://github.com/WinKing114/CrosshairBobbing-Fixed/issues)
+<a href="https://www.curseforge.com/minecraft/mc-mods/crosshairbobbing-fixed/files/10085238">CrosshairBobbing 1.11.1</a> includes Forge and Fabric builds targeting Minecraft 1.16.5, 1.17.1, 1.19, 1.19.3, 1.20.1 and 1.20.2. In-game checks cover earlier 1.20.1 builds.
 
-<a href="https://www.paypal.com/cgi-bin/webscr?cmd=_donations&amp;business=dubole114@gmail.com"><img alt="Donate via PayPal" src="https://img.shields.io/badge/PayPal-Donate-5b9c51?style=flat"></a>
+<a href="https://github.com/WinKing114/CrosshairBobbing-Fixed">Source</a> · <a href="https://github.com/WinKing114/CrosshairBobbing-Fixed/issues">Report an issue</a> · [Changelog](CHANGELOG.md) · [Testing](TESTING.md) · [Notice](NOTICE)
+
+<a href="https://www.paypal.com/donate/?business=dubole114%40gmail.com"><img src="https://raw.githubusercontent.com/intergrav/devins-badges/0a3449fd26bf1375d2c5c26f096c8f30aa358766/assets/cozy/donate/paypal-singular_64h.png" alt="Support the project on PayPal" height="44"></a>
+
+An unofficial fork of <a href="https://github.com/Krash220/CrosshairBobbingMod">Crosshair Bobbing by Krash220</a>. GPL-3.0-only.
