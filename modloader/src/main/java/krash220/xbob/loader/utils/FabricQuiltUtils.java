@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.FileSystem;
+import java.nio.file.FileSystemAlreadyExistsException;
 import java.nio.file.FileSystems;
 import java.util.HashMap;
 
@@ -59,7 +60,11 @@ public class FabricQuiltUtils {
     }
 
     public static FileSystem getFileSystem(URI uri) throws IOException {
-        return FileSystems.newFileSystem(uri, new HashMap<>());
+        try {
+            return FileSystems.newFileSystem(uri, new HashMap<>());
+        } catch (FileSystemAlreadyExistsException e) {
+            return FileSystems.getFileSystem(uri);
+        }
     }
 
     public static File getConfigDir() {

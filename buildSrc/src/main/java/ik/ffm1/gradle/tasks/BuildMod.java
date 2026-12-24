@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.jar.JarEntry;
@@ -169,10 +170,12 @@ public class BuildMod extends DefaultTask {
                 }
             });
 
+            Collections.sort(mixins);
+
             Gson gson = new GsonBuilder().setPrettyPrinting().create();
             Map<String, List<String>> json = gson.fromJson(new String(jsonBuf.toByteArray(), "UTF-8"), Map.class);
 
-            json.put("mixins", mixins);
+            json.put("client", mixins);
 
             target.putNextEntry(new JarEntry(mixin));
             target.write(gson.toJson(json).getBytes("UTF-8"));

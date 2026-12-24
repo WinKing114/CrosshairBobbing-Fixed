@@ -24,9 +24,32 @@ tasks.register('verifyLoaderVariants') {
             def selector = loader.loadClass('krash220.xbob.loader.utils.VersionMapping')
             ['1.16.1', '1.20.3', '1.21', 'invalid'].each { assert selector.get(it) == null }
             new ZipFile(universal).withCloseable { zip ->
+                assert entries(zip, 'fabric.mod.json').environment == 'client'
+                ['mod.jar', 'META-INF/core/fabric-mixin.jar'].each { nested ->
+                    def tmp = File.createTempFile('xbob-nested-', '.jar')
+                    try {
+                        tmp.bytes = zip.getInputStream(zip.getEntry(nested)).bytes
+                        new ZipFile(tmp).withCloseable { nestedZip ->
+                            assert entries(nestedZip, 'fabric.mod.json').environment == 'client'
+                        }
+                    } finally {
+                        tmp.delete()
+                    }
+                }
                 releases.groupBy { selector.get(it) }.each { key, versions ->
                     assert zip.getEntry("META-INF/core/fabric$key" + '.jar')
-                    assert zip.getEntry("META-INF/core/forge$key" + '.jar')
+                    def forgeCoreEntry = zip.getEntry("META-INF/core/forge$key" + '.jar')
+                    assert forgeCoreEntry
+                    def forgeTmp = File.createTempFile("xbob-forge-$key-", '.jar')
+                    try {
+                        forgeTmp.bytes = zip.getInputStream(forgeCoreEntry).bytes
+                        new ZipFile(forgeTmp).withCloseable { forgeZip ->
+                            def cfg = entries(forgeZip, 'mixin.xbob.json')
+                            assert cfg.client && !cfg.mixins
+                        }
+                    } finally {
+                        forgeTmp.delete()
+                    }
                     def jar = file("dists/variants/$base-fabric-quilt-$key" + '.jar')
                     new ZipFile(jar).withCloseable { variant ->
                         checkMixins(variant)

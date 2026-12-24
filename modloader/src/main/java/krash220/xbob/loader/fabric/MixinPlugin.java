@@ -71,8 +71,7 @@ public class MixinPlugin implements IMixinConfigPlugin {
             return;
         }
 
-        try {
-            ZipInputStream input = new ZipInputStream(Files.newInputStream(core));
+        try (ZipInputStream input = new ZipInputStream(Files.newInputStream(core))) {
             for (ZipEntry entry = input.getNextEntry(); entry != null; input.closeEntry(), entry = input.getNextEntry()) {
                 String name = entry.getName();
 
@@ -89,8 +88,6 @@ public class MixinPlugin implements IMixinConfigPlugin {
                     bos.close();
                 }
             }
-
-            input.close();
         } catch (IOException e1) {
             FabricQuiltUtils.displayError("Incompatible mod.", "[${MOD_ID}] This mod is damaged.", true);
         }

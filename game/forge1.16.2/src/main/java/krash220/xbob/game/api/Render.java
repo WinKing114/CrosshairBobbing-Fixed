@@ -31,7 +31,7 @@ public class Render {
     public static boolean isDebugCrosshair() {
         Minecraft mc = Minecraft.getInstance();
 
-        return mc.options.hideGui || mc.options.renderDebug && !mc.player.isReducedDebugInfo() && !mc.options.reducedDebugInfo;
+        return mc.options.hideGui || mc.options.renderDebug && (mc.player == null || !mc.player.isReducedDebugInfo()) && !mc.options.reducedDebugInfo;
     }
 
     public static void bobView(MatrixStack mat, float partialTicks) {
@@ -82,6 +82,9 @@ public class Render {
 
     public static void distortion(MatrixStack mat, float partialTicks) {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return;
+        }
 
         float f = MathHelper.lerp(partialTicks, mc.player.oPortalTime, mc.player.portalTime) * mc.options.screenEffectScale * mc.options.screenEffectScale;
         if (f > 0.0F) {

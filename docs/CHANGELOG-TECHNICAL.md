@@ -10,6 +10,20 @@ The player-facing record is [../CHANGELOG.md](../CHANGELOG.md). Read that one to
 
 All notable changes to **CrosshairBobbing Fixed** are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version number of each release tracks the upstream Crosshair Bobbing release it forks from.
 
+## [1.12.0] - 2026-12-24
+
+### Added
+- **Shared core templates (`game/shared/`)**: consolidated duplicated per-version sources across all 12 Forge and Fabric platform modules via `game/shared/sources.gradle` and `ProjectPlugin.java` `mc` numeric selector bindings, with shared `ConfigStore` semantics.
+- **Deterministic Fabric Mixin ordering (`game/fabric-mixin/mixin-order.properties`)**: `MergeMixin` validates and sorts per-version Fabric mixin lists deterministically before rebuilding `fabric-mixin.jar`.
+- **Standalone loader variant builds (`game/variants.gradle`, `src/standalone/.../FabricQuiltUtils.java`, `src/test/loader-variants.gradle`)**: `buildLoaderVariants` and `verifyLoaderVariants` package and inspect 6 standalone Fabric/Quilt family JARs (`1.16.2`, `1.17`, `1.19`, `1.19.3`, `1.20`, `1.20.2`) plus 2 standalone NeoForge JARs (`1.20.1` SRG-mapped via Forge 1.20 core, `1.20.2` Mojang-named compiled against NeoForge `20.2.93`).
+
+### Fixed
+- **Fabric ZipFS reuse (`modloader/.../FabricQuiltUtils.java`)**: `getFileSystem(URI)` now catches `FileSystemAlreadyExistsException` and falls back to `FileSystems.getFileSystem(uri)`, preventing startup failure on newer Fabric Loader versions where the mod archive filesystem is already mounted. `modloader/.../MixinPlugin.java` also closes its `ZipInputStream` with try-with-resources.
+- **Client-only enforcement**: added `"environment": "client"` to all three universal `fabric.mod.json` descriptors (`modloader`, `game/fabric-mixin`, `src/modbase`), aligned `modloader`'s `fabric.mod.json` version to `${MOD_VERSION}`, and updated `BuildMod.java` to sort Forge core mixin lists and write them under `"client"` instead of `"mixins"`.
+- **Config directory creation (`ConfigStore.java`)**: `save()` now creates missing parent directories before writing `config/xbob.json`.
+- **Null-player & TaCZ linkage safety**: added `mc.player != null` / `player != null` guards in Fabric and Forge `Player` / `Render` adapters, and wrapped optional Forge TaCZ `IGun` / `CameraSetupEvent` calls with `LinkageError | RuntimeException` fallback via `TacZ.disable()`.
+- **Gradle 7.6 + ForgeGradle 5.1 repository filter fix (`game/forge.gradle`, `game/fabric.gradle`)**: replaced `exclusiveContent { ... }` with per-repository `content { includeGroup ... }` blocks so ForgeGradle's dynamic `BUNDELED_*` repository initialization does not fail with `IllegalStateException: Cannot mutate content repository descriptor ... after repository has been used`.
+
 ## [1.11.1] - Local candidate
 
 - **`Render.getCenterDepth(float maxDepth)`** uses the camera's visual block shapes with fluids excluded. Forge 1.20 no longer substitutes the interaction hit or caches a cross-frame result. All adapters limit the ray to the existing 128-block effective depth ceiling.

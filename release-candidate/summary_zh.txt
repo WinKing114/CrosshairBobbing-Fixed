@@ -1,0 +1,1 @@
+让准星跟随视角摇晃，拉弓压扁、切物品轻移、暴击旋转。纯客户端模组，支持 Forge、Fabric、Quilt 与 NeoForge。

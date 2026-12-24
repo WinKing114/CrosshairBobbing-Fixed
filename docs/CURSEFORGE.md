@@ -8,13 +8,13 @@ With View Bobbing on, your crosshair follows the camera as you walk. Draw a bow 
 
 - Normal melee hits give a short swing. The crosshair attack indicator follows the animation on the Forge 1.20 family.
 - Switching hotbar slots gives the crosshair a small nudge. You can tune the motion, including how far it travels.
-- Toggle individual animations in config/xbob.json, including crouching, eating and charging a crossbow.
+- Toggle individual animations in `config/xbob.json`, including crouching, eating and charging a crossbow.
 
 ## Installation
 
-Install the JAR in your client’s mods folder. Remove the original Crosshair Bobbing first because the two share a mod ID. You can play on vanilla servers.
+Install one JAR in your client's `mods/` folder. Remove the original Crosshair Bobbing first because the two share a mod ID. You can play on vanilla servers.
 
-<a href="https://www.curseforge.com/minecraft/mc-mods/crosshairbobbing-fixed/files">The universal JAR</a> includes Forge and Fabric builds targeting Minecraft 1.16.5, 1.17.1, 1.19, 1.19.3, 1.20.1 and 1.20.2. In-game checks cover earlier 1.20.1 builds.
+<a href="https://www.curseforge.com/minecraft/mc-mods/crosshairbobbing-fixed/files">The universal JAR</a> includes Forge and Fabric builds targeting Minecraft 1.16.5, 1.17.1, 1.19, 1.19.3, 1.20.1 and 1.20.2 (Forge 1.17 is unsupported). Standalone single-version files are also built for Quilt / Fabric and for NeoForge 1.20.1 and 1.20.2. In-game checks cover Minecraft 1.20.1.
 
 <a href="https://github.com/WinKing114/CrosshairBobbing-Fixed">Source</a> · <a href="https://github.com/WinKing114/CrosshairBobbing-Fixed/issues">Report an issue</a>
 

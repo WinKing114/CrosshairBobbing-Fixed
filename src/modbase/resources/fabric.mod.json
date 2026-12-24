@@ -11,6 +11,7 @@
         "sources": "${MOD_URL}"
     },
     "license": "${MOD_LICENSE}",
+    "environment": "client",
     "entrypoints": {
         "client": [
             "${MOD_PACKAGE}.platform.FabricLoader"

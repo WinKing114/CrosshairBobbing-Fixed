@@ -2,6 +2,13 @@
 
 All notable changes to **CrosshairBobbing Fixed** are listed here, newest first. Each entry says what changed for you in game; the engineering record lives in [docs/CHANGELOG-TECHNICAL.md](docs/CHANGELOG-TECHNICAL.md).
 
+## [1.12.0] - 2026-12-24
+
+- **More loader options** — Adds standalone single-version packages for Quilt / Fabric across 1.16.2–1.20.2 and for NeoForge on 1.20.1 and 1.20.2, alongside the universal Forge + Fabric JAR.
+- **Fabric startup** — Fixes a startup failure when the mod JAR archive is already mounted by newer Fabric Loader versions.
+- **Dedicated servers** — Marks the mod and its hooks as client-only so leaving the JAR in a server's `mods/` folder no longer crashes startup.
+- **Fresh profiles and edge cases** — Creates the `config/` directory automatically on first save, guards against transient empty player states during world transitions, and safely disables TaCZ camera integration if a version mismatch occurs.
+
 ## [1.11.1] - 2026-12-06
 
 - **Switching items** — Uses a short, configurable crosshair animation with reduced sideways drift and a cap on screen movement. Nearby glass uses the scene's visual depth.

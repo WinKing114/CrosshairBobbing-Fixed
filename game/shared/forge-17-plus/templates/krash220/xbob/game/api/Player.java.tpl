@@ -35,7 +35,7 @@ public class Player {
     public static float spinProgress(float partialTicks) {
         Minecraft mc = Minecraft.getInstance();
 
-        if (mc.player.isAutoSpinAttack()) {
+        if (mc.player != null && mc.player.isAutoSpinAttack()) {
             return Mth.clamp((20 - ((LivingEntityAccessor) mc.player).getAutoSpinAttackTicks() + partialTicks) / 20.0f, 0.0f, 1.0f);
         }
 
@@ -50,8 +50,14 @@ public class Player {
             Entity entity = camera.getEntity();
 <% if (mc <= 200) { %>
 
-            if (TacZ.loaded() && mc.player != null && IGun.mainhandHoldGun(mc.player)) {
-                return 0.0f;
+            if (TacZ.loaded() && mc.player != null) {
+                try {
+                    if (IGun.mainhandHoldGun(mc.player)) {
+                        return 0.0f;
+                    }
+                } catch (LinkageError | RuntimeException e) {
+                    TacZ.disable();
+                }
             }
 
 <% } %>
@@ -80,7 +86,7 @@ public class Player {
         Camera camera = mc.gameRenderer.getMainCamera();
         LocalPlayer player = mc.player;
 
-        if (camera.getEntity() == player && player.swinging) {
+        if (player != null && camera.getEntity() == player && player.swinging) {
             return player.getAttackAnim(partialTicks);
         }
 
@@ -103,7 +109,7 @@ public class Player {
         Camera camera = mc.gameRenderer.getMainCamera();
         LocalPlayer player = mc.player;
 
-        if (camera.getEntity() == player && player.isUsingItem()) {
+        if (player != null && camera.getEntity() == player && player.isUsingItem()) {
             ItemStack item = player.getUseItem();
             float f = item.getUseDuration() - (player.getUseItemRemainingTicks() - partialTicks + 1.0f);
 
@@ -124,7 +130,7 @@ public class Player {
         Camera camera = mc.gameRenderer.getMainCamera();
         LocalPlayer player = mc.player;
 
-        if (camera.getEntity() == player && player.isUsingItem()) {
+        if (player != null && camera.getEntity() == player && player.isUsingItem()) {
             ItemStack item = player.getUseItem();
             float f = item.getUseDuration() - (player.getUseItemRemainingTicks() - partialTicks + 1.0f);
             float f0 = 0.1f;
@@ -152,7 +158,7 @@ public class Player {
         Camera camera = mc.gameRenderer.getMainCamera();
         LocalPlayer player = mc.player;
 
-        if (camera.getEntity() == player && player.isUsingItem()) {
+        if (player != null && camera.getEntity() == player && player.isUsingItem()) {
             ItemStack item = player.getUseItem();
 
             switch (item.getUseAnimation()) {
@@ -182,9 +188,17 @@ public class Player {
         Camera camera = mc.gameRenderer.getMainCamera();
         LocalPlayer player = mc.player;
 
-        if (camera.getEntity() == player && !player.isHandsBusy() && !player.isUsingItem() && !player.swinging) {
+        if (player != null && camera.getEntity() == player && !player.isHandsBusy() && !player.isUsingItem() && !player.swinging) {
 <% if (mc <= 200) { %>
-            if (!(TacZ.loaded() && (IGun.mainhandHoldGun(player) || accessor.getMainHandItem().getItem() instanceof IGun))) {
+            boolean holdingTacZGun = false;
+            if (TacZ.loaded()) {
+                try {
+                    holdingTacZGun = IGun.mainhandHoldGun(player) || accessor.getMainHandItem().getItem() instanceof IGun;
+                } catch (LinkageError | RuntimeException e) {
+                    TacZ.disable();
+                }
+            }
+            if (!holdingTacZGun) {
 <% } %>
                 float height = (accessor.getMainHandHeight() - accessor.getPrevMainHandHeight()) * partialTicks + accessor.getPrevMainHandHeight();
                 int currentSlot = player.getInventory().selected;

@@ -21,4 +21,9 @@ public class TacZ {
         initTacZ();
         return tacz;
     }
+
+    public static void disable()
+    {
+        tacz = false;
+    }
 }

@@ -27,7 +27,7 @@ public class Player {
     public static float spinProgress(float partialTicks) {
         MinecraftClient mc = MinecraftClient.getInstance();
 
-        if (mc.player.isUsingRiptide()) {
+        if (mc.player != null && mc.player.isUsingRiptide()) {
             return MathHelper.clamp((20 - ((LivingEntityAccessor) mc.player).getRiptideTicks() + partialTicks) / 20.0f, 0.0f, 1.0f);
         }
 
@@ -66,7 +66,7 @@ public class Player {
         Camera camera = mc.gameRenderer.getCamera();
         ClientPlayerEntity player = mc.player;
 
-        if (camera.getFocusedEntity() == player && player.handSwinging) {
+        if (player != null && camera.getFocusedEntity() == player && player.handSwinging) {
             return player.getHandSwingProgress(partialTicks);
         }
 
@@ -93,7 +93,7 @@ public class Player {
         Camera camera = mc.gameRenderer.getCamera();
         ClientPlayerEntity player = mc.player;
 
-        if (camera.getFocusedEntity() == player && player.isUsingItem()) {
+        if (player != null && camera.getFocusedEntity() == player && player.isUsingItem()) {
             ItemStack item = player.getActiveItem();
             float f = item.getMaxUseTime() - (player.getItemUseTimeLeft() - partialTicks + 1.0f);
 
@@ -114,7 +114,7 @@ public class Player {
         Camera camera = mc.gameRenderer.getCamera();
         ClientPlayerEntity player = mc.player;
 
-        if (camera.getFocusedEntity() == player && player.isUsingItem()) {
+        if (player != null && camera.getFocusedEntity() == player && player.isUsingItem()) {
             ItemStack item = player.getActiveItem();
             float f = item.getMaxUseTime() - (player.getItemUseTimeLeft() - partialTicks + 1.0f);
             float f0 = 0.1f;
@@ -142,7 +142,7 @@ public class Player {
         Camera camera = mc.gameRenderer.getCamera();
         ClientPlayerEntity player = mc.player;
 
-        if (camera.getFocusedEntity() == player && player.isUsingItem()) {
+        if (player != null && camera.getFocusedEntity() == player && player.isUsingItem()) {
             ItemStack item = player.getActiveItem();
 
             switch (item.getUseAction()) {
@@ -172,7 +172,7 @@ public class Player {
         Camera camera = mc.gameRenderer.getCamera();
         ClientPlayerEntity player = mc.player;
 
-        if (camera.getFocusedEntity() == player && !player.isRiding() && !player.isUsingItem() && !player.handSwinging) {
+        if (player != null && camera.getFocusedEntity() == player && !player.isRiding() && !player.isUsingItem() && !player.handSwinging) {
             float height = (accessor.getEquipProgressMainHand() - accessor.getPrevEquipProgressMainHand()) * partialTicks + accessor.getPrevEquipProgressMainHand();
 <% if (mc == 162) { %>
             int currentSlot = player.inventory.selectedSlot;

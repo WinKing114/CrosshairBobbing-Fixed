@@ -49,11 +49,11 @@ public class Render {
         Minecraft mc = Minecraft.getInstance();
 
 <% if (mc == 170) { %>
-        return mc.options.hideGui || mc.options.renderDebug && !mc.player.isReducedDebugInfo() && !mc.options.reducedDebugInfo;
+        return mc.options.hideGui || mc.options.renderDebug && (mc.player == null || !mc.player.isReducedDebugInfo()) && !mc.options.reducedDebugInfo;
 <% } else if (mc in [190, 193, 200]) { %>
-        return mc.options.hideGui || mc.options.renderDebug && !mc.player.isReducedDebugInfo() && !mc.options.reducedDebugInfo().get();
+        return mc.options.hideGui || mc.options.renderDebug && (mc.player == null || !mc.player.isReducedDebugInfo()) && !mc.options.reducedDebugInfo().get();
 <% } else { %>
-        return mc.options.hideGui || mc.gui.getDebugOverlay().showDebugScreen() && !mc.player.isReducedDebugInfo() && !mc.options.reducedDebugInfo().get();
+        return mc.options.hideGui || mc.gui.getDebugOverlay().showDebugScreen() && (mc.player == null || !mc.player.isReducedDebugInfo()) && !mc.options.reducedDebugInfo().get();
 <% } %>
     }
 
@@ -109,17 +109,21 @@ public class Render {
 <% if (mc <= 200) { %>
 
         if (TacZ.loaded()) {
-            Minecraft mc = Minecraft.getInstance();
+            try {
+                Minecraft mc = Minecraft.getInstance();
 <% if (mc == 170) { %>
-            EntityViewRenderEvent.CameraSetup event = new EntityViewRenderEvent.CameraSetup(mc.gameRenderer, mc.gameRenderer.getMainCamera(), mc.getFrameTime(), 0F, 0F, 0F);
+                EntityViewRenderEvent.CameraSetup event = new EntityViewRenderEvent.CameraSetup(mc.gameRenderer, mc.gameRenderer.getMainCamera(), mc.getFrameTime(), 0F, 0F, 0F);
 <% } else { %>
-            ViewportEvent.ComputeCameraAngles event = new ViewportEvent.ComputeCameraAngles(mc.gameRenderer, mc.gameRenderer.getMainCamera(), mc.getPartialTick(), 0F, 0F, 0F);
+                ViewportEvent.ComputeCameraAngles event = new ViewportEvent.ComputeCameraAngles(mc.gameRenderer, mc.gameRenderer.getMainCamera(), mc.getPartialTick(), 0F, 0F, 0F);
 <% } %>
-            CameraSetupEvent.applyLevelCameraAnimation(event);
+                CameraSetupEvent.applyLevelCameraAnimation(event);
 
-            rotX += event.getPitch();
-            rotY += event.getYaw();
-            rotZ += event.getRoll();
+                rotX += event.getPitch();
+                rotY += event.getYaw();
+                rotZ += event.getRoll();
+            } catch (LinkageError | RuntimeException e) {
+                TacZ.disable();
+            }
         }
 
         if (rotZ != 0.0) mat.rotate((float) rotZ, 0, 0, 1);
@@ -145,6 +149,9 @@ public class Render {
 
     public static void distortion(MatrixStack mat, float partialTicks) {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return;
+        }
 
 <% if (mc == 170) { %>
         float f = Mth.lerp(partialTicks, mc.player.oPortalTime, mc.player.portalTime) * mc.options.screenEffectScale * mc.options.screenEffectScale;

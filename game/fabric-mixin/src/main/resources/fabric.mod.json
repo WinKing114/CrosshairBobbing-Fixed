@@ -10,6 +10,7 @@
         "sources": "${MOD_URL}"
     },
     "license": "${MOD_LICENSE}",
+    "environment": "client",
     "mixins": [
         "mixin.${MOD_ID}.json"
     ],

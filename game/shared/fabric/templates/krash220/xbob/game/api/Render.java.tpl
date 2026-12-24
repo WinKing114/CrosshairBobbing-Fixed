@@ -40,11 +40,11 @@ public class Render {
         MinecraftClient mc = MinecraftClient.getInstance();
 
 <% if (mc <= 170) { %>
-        return mc.options.hudHidden || mc.options.debugEnabled && !mc.player.hasReducedDebugInfo() && !mc.options.reducedDebugInfo;
+        return mc.options.hudHidden || mc.options.debugEnabled && (mc.player == null || !mc.player.hasReducedDebugInfo()) && !mc.options.reducedDebugInfo;
 <% } else if (mc in [190, 193, 200]) { %>
-        return mc.options.hudHidden || mc.options.debugEnabled && !mc.player.hasReducedDebugInfo() && !mc.options.getReducedDebugInfo().getValue();
+        return mc.options.hudHidden || mc.options.debugEnabled && (mc.player == null || !mc.player.hasReducedDebugInfo()) && !mc.options.getReducedDebugInfo().getValue();
 <% } else { %>
-        return mc.options.hudHidden || mc.inGameHud.getDebugHud().shouldShowDebugHud() && !mc.player.hasReducedDebugInfo() && !mc.options.getReducedDebugInfo().getValue();
+        return mc.options.hudHidden || mc.inGameHud.getDebugHud().shouldShowDebugHud() && (mc.player == null || !mc.player.hasReducedDebugInfo()) && !mc.options.getReducedDebugInfo().getValue();
 <% } %>
     }
 
@@ -128,6 +128,9 @@ public class Render {
 
     public static void distortion(MatrixStack mat, float tickDelta) {
         MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null) {
+            return;
+        }
 
 <% if (mc <= 170) { %>
         float f = MathHelper.lerp(tickDelta, mc.player.lastNauseaStrength, mc.player.nextNauseaStrength) * mc.options.distortionEffectScale * mc.options.distortionEffectScale;

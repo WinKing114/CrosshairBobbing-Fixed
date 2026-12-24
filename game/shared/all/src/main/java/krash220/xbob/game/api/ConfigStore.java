@@ -97,7 +97,12 @@ final class ConfigStore {
             combined.put(entry.getKey(), val != null ? val : entry.getValue());
         }
         String cfg = GSON.toJson(combined);
-        try (FileOutputStream stream = new FileOutputStream(configFile.get())) {
+        File target = configFile.get();
+        File parent = target.getParentFile();
+        if (parent != null && !parent.exists()) {
+            parent.mkdirs();
+        }
+        try (FileOutputStream stream = new FileOutputStream(target)) {
             stream.write(cfg.getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {}
     }
