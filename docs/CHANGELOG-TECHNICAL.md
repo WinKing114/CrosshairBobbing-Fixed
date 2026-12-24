@@ -19,7 +19,8 @@ All notable changes to **CrosshairBobbing Fixed** are documented here. The forma
 
 ### Fixed
 - **Fabric ZipFS reuse (`modloader/.../FabricQuiltUtils.java`)**: `getFileSystem(URI)` now catches `FileSystemAlreadyExistsException` and falls back to `FileSystems.getFileSystem(uri)`, preventing startup failure on newer Fabric Loader versions where the mod archive filesystem is already mounted. `modloader/.../MixinPlugin.java` also closes its `ZipInputStream` with try-with-resources.
-- **Client-only enforcement**: added `"environment": "client"` to all three universal `fabric.mod.json` descriptors (`modloader`, `game/fabric-mixin`, `src/modbase`), aligned `modloader`'s `fabric.mod.json` version to `${MOD_VERSION}`, and updated `BuildMod.java` to sort Forge core mixin lists and write them under `"client"` instead of `"mixins"`.
+- **Client-only enforcement & metadata**: added `"environment": "client"`, `"license": "GPL-3.0-only"`, and bounded `"minecraft": ">=1.16.2 <=1.20.2"` to all three universal `fabric.mod.json` descriptors (`modloader`, `game/fabric-mixin`, `src/modbase`), aligned `modloader`'s `fabric.mod.json` version to `${MOD_VERSION}`, added bounded `[1.16.2,1.20.3)` / exact single-version `minecraft` dependency ranges in `mods.toml`, and updated `BuildMod.java` to sort Forge core mixin lists and write them under `"client"` instead of `"mixins"`.
+- **Clean player JAR packaging**: excluded compiler cache files (`previous-compilation-data.bin`, `*.bin`, `*.tmp`, `*.log`) from all JAR tasks and `BuildMod`, bundled root `LICENSE` (GPL-3.0) and `NOTICE` into the universal JAR and all eight standalone variant JARs, and added positive/negative Fabric SemVer predicate + cleanliness + license/notice assertions to `verifyLoaderVariants`.
 - **Config directory creation (`ConfigStore.java`)**: `save()` now creates missing parent directories before writing `config/xbob.json`.
 - **Null-player & TaCZ linkage safety**: added `mc.player != null` / `player != null` guards in Fabric and Forge `Player` / `Render` adapters, and wrapped optional Forge TaCZ `IGun` / `CameraSetupEvent` calls with `LinkageError | RuntimeException` fallback via `TacZ.disable()`.
 - **Gradle 7.6 + ForgeGradle 5.1 repository filter fix (`game/forge.gradle`, `game/fabric.gradle`)**: replaced `exclusiveContent { ... }` with per-repository `content { includeGroup ... }` blocks so ForgeGradle's dynamic `BUNDELED_*` repository initialization does not fail with `IllegalStateException: Cannot mutate content repository descriptor ... after repository has been used`.
@@ -59,7 +60,7 @@ Crosshair transforms reuse buffers instead of allocating per frame, and the anim
 Documentation-only update, no implementation changes.
 
 ### Added
-- Maintainer attribution, installation instructions and a separate [TESTING.md](TESTING.md).
+- Maintainer attribution, installation instructions and a separate [../TESTING.md](../TESTING.md).
 
 ### Changed
 - Clarified that Forge 1.17 is unsupported (the target is 1.17.1), that Quilt functionality is inactive, and that prior game testing covers Minecraft 1.20.1 / Forge 47.4.28 only.
@@ -84,7 +85,7 @@ First release of this unofficial fix branch, based on upstream 1.10.
 - README gains build instructions and support notes; the `en_us` "Corsshair" typo is fixed.
 
 ### Known limitations
-- In-game testing covers Minecraft 1.20.1 / Forge 47.4.28 only. The historical build covered the included version modules, and other combinations were not game-tested. See [TESTING.md](TESTING.md).
+- In-game testing covers Minecraft 1.20.1 / Forge 47.4.28 only. The historical build covered the included version modules, and other combinations were not game-tested. See [../TESTING.md](../TESTING.md).
 - The precise `renderCrosshair` scope applies to Forge 1.20.x. Fabric builds and older Forge builds keep the earlier behaviour.
 - Third-party crosshair and HUD combinations were not tested, and the charge bar (#6) plus upstream issues #12, #13, #14 and #16 remain unresolved.
 

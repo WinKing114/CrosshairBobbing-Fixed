@@ -51,6 +51,8 @@ public class BuildMod extends DefaultTask {
 
         this.copy(output, this.launcher);
         this.write(output, "mod.jar", this.mod);
+        this.write(output, "LICENSE", this.getProject().file("LICENSE"));
+        this.write(output, "NOTICE", this.getProject().file("NOTICE"));
 
         for (File file : this.core) {
             this.write(output, "META-INF/core/" + file.getName(), this.postProcess(file));
@@ -67,6 +69,8 @@ public class BuildMod extends DefaultTask {
     }
 
     public void mod(Project project) {
+        this.getInputs().file(this.getProject().file("LICENSE"));
+        this.getInputs().file(this.getProject().file("NOTICE"));
         project.getTasks().named("jar", task -> {
             this.getInputs().file(((Jar) task).getArchiveFile().get().getAsFile());
             this.mod = ((Jar) task).getArchiveFile().get().getAsFile();
@@ -81,11 +85,18 @@ public class BuildMod extends DefaultTask {
         });
     }
 
+    private static boolean isDisallowedEntry(String name) {
+        return name.endsWith("previous-compilation-data.bin")
+            || name.endsWith(".bin")
+            || name.endsWith(".tmp")
+            || name.endsWith(".log");
+    }
+
     private void copy(JarOutputStream jar, File src) throws IOException {
         JarFile source = new JarFile(src);
 
         source.stream().forEach(file -> {
-            if (!file.isDirectory()) {
+            if (!file.isDirectory() && !isDisallowedEntry(file.getName())) {
                 try {
                     this.writeEntry(jar, file.getName(), source.getInputStream(file));
                 } catch (IOException e) {}
@@ -155,7 +166,7 @@ public class BuildMod extends DefaultTask {
             JarOutputStream target = new JarOutputStream(new FileOutputStream(processed));
 
             source.stream().forEach(file -> {
-                if (!file.isDirectory()) {
+                if (!file.isDirectory() && !isDisallowedEntry(file.getName())) {
                     try {
                         if (file.getName().equals(mixin)) {
                             copy(source.getInputStream(file), jsonBuf);

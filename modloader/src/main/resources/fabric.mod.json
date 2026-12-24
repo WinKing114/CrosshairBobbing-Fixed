@@ -4,6 +4,13 @@
     "name": "${MOD_NAME} Modloader",
     "version": "${MOD_VERSION}",
     "description": "Powered by Forge & Fabric Mixin One",
+    "authors": [
+        "${MOD_AUTHOR}"
+    ],
+    "contact": {
+        "sources": "${MOD_URL}"
+    },
+    "license": "${MOD_LICENSE}",
     "environment": "client",
     "mixins": [
         "mixin.${MOD_ID}.modloader.json"
@@ -18,7 +25,7 @@
     ],
     "depends": {
         "fabricloader": ">=0.14.14",
-        "minecraft": "*",
+        "minecraft": ">=1.16.2 <=1.20.2",
         "java": ">=8"
     }
 }

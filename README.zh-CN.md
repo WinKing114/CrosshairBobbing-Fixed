@@ -12,6 +12,16 @@
 - 切换快捷栏物品时，准星会轻轻偏移，你可以在 `config/xbob.json` 中调节偏移幅度、距离与时长。
 - 蹲下、进食和弩上弦等动画可以在 `config/xbob.json` 中单独开关。
 
+## 实机截图
+
+| 近战挥击与攻击指示器 | 潜行倾斜 |
+| --- | --- |
+| ![Forge 1.20.1 近战挥击与攻击指示器](docs/screenshots/01_forge_1201_melee_swing_and_attack_indicator.png) | ![Forge 1.20.1 潜行倾斜](docs/screenshots/02_forge_1201_sneak_tilt_meadow.png) |
+
+| 拉弓压扁 | 游戏内配置界面 |
+| --- | --- |
+| ![Forge 1.20.1 拉弓压扁](docs/screenshots/03_forge_1201_bow_draw_flatten.png) | ![Forge 1.20.1 配置界面](docs/screenshots/04_forge_1201_config_screen.png) |
+
 ## 安装与版本
 
 只需在客户端的 `mods/` 文件夹放入一个 JAR 即可进入原版服务器。安装前先移除使用相同模组 ID 的原作。

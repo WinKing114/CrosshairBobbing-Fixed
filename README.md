@@ -12,6 +12,16 @@ With View Bobbing on, your crosshair follows the camera as you walk. Draw a bow 
 - Switching hotbar slots gives the crosshair a small nudge. You can tune the motion, including how far it travels.
 - Toggle individual animations in `config/xbob.json`, including crouching, eating and charging a crossbow.
 
+## Screenshots
+
+| Melee swing with attack indicator | Sneaking tilt |
+| --- | --- |
+| ![Forge 1.20.1 melee swing and attack indicator](docs/screenshots/01_forge_1201_melee_swing_and_attack_indicator.png) | ![Forge 1.20.1 sneaking tilt](docs/screenshots/02_forge_1201_sneak_tilt_meadow.png) |
+
+| Bow draw flatten | In-game configuration screen |
+| --- | --- |
+| ![Forge 1.20.1 bow draw flatten](docs/screenshots/03_forge_1201_bow_draw_flatten.png) | ![Forge 1.20.1 configuration screen](docs/screenshots/04_forge_1201_config_screen.png) |
+
 ## Installation
 
 Install one JAR in your client's `mods/` folder. Remove the original Crosshair Bobbing first because the two share a mod ID. You can play on vanilla servers.

@@ -24,11 +24,20 @@ Use **one** JAR per client. Never install the universal JAR and a standalone var
 | `neoforge-1.20.1` | NeoForge | 1.20.1 | 17+ | SRG-mapped standalone build |
 | `neoforge-1.20.2` | NeoForge | 1.20.2 | 17+ | Mojang-named standalone build (NeoForge 20.2.93 API) |
 
-Automated verification commands:
+Automated verification command:
 
 ```text
 gradle buildMod verifyOptionA verifyLoaderVariants --no-daemon
 ```
+
+## Verification status
+
+| Loader | Module / mapping targets | Real-game status |
+| --- | --- | --- |
+| Forge | 1.16.5, **1.17.1**, 1.19, 1.19.3, 1.20.1, 1.20.2 | Minecraft 1.20.1 client & dedicated server verified in isolated runs; other MC versions build-verified only |
+| Fabric | 1.16.5, 1.17.1, 1.19, 1.19.3, 1.20.1, 1.20.2 | Minecraft 1.20.1 client & dedicated server (universal + standalone) verified in isolated runs; other MC versions see release QA report |
+| Quilt | Standalone `fabric-quilt-*` variants built; universal JAR skips init | See release QA report for exact runtime coverage |
+| NeoForge | Standalone `neoforge-1.20.1` and `neoforge-1.20.2` built | See release QA report for exact runtime coverage |
 
 ## Historical in-game evidence
 
@@ -41,15 +50,6 @@ In the Forge setup, normal melee hits returned to neutral in a median 138 ms vs 
 ### 1.10.1 verification (2026-11-11)
 
 The 1.10.1 gameplay tests used **Minecraft 1.20.1 / Forge 47.4.28**. See [the archived historical report](docs/archive/测试结果.md), especially section 9 for the final attack-indicator fix.
-
-## Compilation is not gameplay verification
-
-| Loader | Module / mapping targets | In-game status |
-| --- | --- | --- |
-| Forge | 1.16.5, **1.17.1**, 1.19, 1.19.3, 1.20.1, 1.20.2 | Minecraft 1.20.1 only (Forge 47.4.28 / 47.4.29; Phase B QA pending for 1.12.0) |
-| Fabric | 1.16.5, 1.17.1, 1.19, 1.19.3, 1.20.1, 1.20.2 | Minecraft 1.20.1 only (Fabric Loader 0.14.14; Phase B QA pending for 1.12.0) |
-| Quilt | Standalone `fabric-quilt-*` variants built; universal JAR skips init | Build & metadata verified; not gameplay tested |
-| NeoForge | Standalone `neoforge-1.20.1` and `neoforge-1.20.2` built | Build & metadata verified; not gameplay tested |
 
 ## Source provenance
 

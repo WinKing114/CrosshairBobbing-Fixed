@@ -85,6 +85,7 @@ def bundle = { String label, FileTree core, List versions, boolean fabric, boole
                 if (mixin.client.sort(false) != classes) throw new GradleException("Mixin list mismatch: $label")
                 mixin.refmap = "fabric" + key + "-refmap.json"
                 def json = new JsonSlurper().parse(new File(modResources, 'fabric.mod.json'))
+                json.license = mod.license
                 json.environment = 'client'
                 json.depends.minecraft = versions
                 json.depends.java = key == '1.16.2' ? '>=8' : key == '1.17' ? '>=16' : '>=17'
@@ -95,14 +96,12 @@ def bundle = { String label, FileTree core, List versions, boolean fabric, boole
                 if (!named) mixin.refmap = "mixin.${id}.refmap.json"
                 def toml = new File(metadata, 'META-INF/mods.toml')
                 toml.parentFile.mkdirs()
-                toml.setText(new File(modResources, 'META-INF/mods.toml').getText('UTF-8') + """
-[[dependencies.$id]]
-modId="minecraft"
-mandatory=true
-versionRange="[${versions.first()}]"
-ordering="NONE"
-side="CLIENT"
-""", 'UTF-8')
+                def baseToml = new File(modResources, 'META-INF/mods.toml').getText('UTF-8')
+                def replacedToml = baseToml.replace('versionRange="[1.16.2,1.20.3)"', "versionRange=\"[${versions.first()}]\"")
+                if (replacedToml == baseToml) {
+                    throw new GradleException("Expected base minecraft versionRange in mods.toml for $label")
+                }
+                toml.setText(replacedToml, 'UTF-8')
             }
             new File(metadata, mixinFile).setText(JsonOutput.prettyPrint(JsonOutput.toJson(mixin)), 'UTF-8')
         }
@@ -114,9 +113,12 @@ side="CLIENT"
         duplicatesStrategy = DuplicatesStrategy.FAIL
         from sourceSets.main.output
         from metadata
+        from(rootProject.file('LICENSE'))
+        from(rootProject.file('NOTICE'))
         from(core) { include '**/*.class', '*refmap.json' }
+        exclude '**/previous-compilation-data.bin', '**/*.bin', '**/*.tmp', '**/*.log'
         if (fabric) {
-            from standalone
+            from(standalone.map { it.destinationDirectory }) { include '**/*.class' }
         } else {
             if (!named) from(sourceSets.modbase.output) { include '**/ForgeLoader.class' }
             from(modResources) { include 'pack.mcmeta' }

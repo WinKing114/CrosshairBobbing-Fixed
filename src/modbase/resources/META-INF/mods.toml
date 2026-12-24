@@ -10,6 +10,13 @@ displayURL="${MOD_URL}"
 description="${MOD_DESCRIPTION}"
 
 [[dependencies.${MOD_ID}]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.16.2,1.20.3)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.${MOD_ID}]]
 modId="tacz"
 mandatory=false
 versionRange="[1.0.2,)"

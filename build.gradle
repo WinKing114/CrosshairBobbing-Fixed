@@ -56,6 +56,7 @@ jar {
     }
 
     from sourceSets.modbase.output
+    exclude '**/previous-compilation-data.bin', '**/*.bin', '**/*.tmp', '**/*.log'
     dependsOn ':modbaseClasses'
 }
 apply from: 'game/variants.gradle'

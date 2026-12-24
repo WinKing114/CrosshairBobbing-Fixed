@@ -1,5 +1,5 @@
-Crosshair Bobbing fixed
-=======================
+CrosshairBobbing Fixed
+======================
 
 NOTICE — attribution and modifications
 
@@ -14,24 +14,27 @@ GPL-3.0-only.
 This fork is NOT affiliated with, endorsed by, or maintained by the original
 author. The upstream author discontinued development in 2024.
 
-Modifications in version 1.10.1 (summary; see docs/archive/修复记录.md for details):
-  * Fixed startup crashes on Quilt / mismatched loaders (upstream issues #11, #18).
-  * Confined the crosshair matrix transform to the whole Gui.renderCrosshair
-    method body on Forge 1.20 / 1.20.1 / 1.20.2, so the vanilla crosshair and
-    its own CROSSHAIR attack indicator move together, while HUD elements drawn
-    outside that method (hotbar, health bars, third-party overlays) are not
-    rotated, scaled or displaced (MC百科 comment #30, issues #3 / #6 / #13).
-    All original animation values are unchanged.
-  * Hardened config parsing (corrupt files fall back to defaults).
-  * Guarded optional CameraOverhaul integration against version mismatches.
-  * Fixed paired matrix push/pop with a fallback restore, duplicate event
-    registration, and swallowed entrypoint exceptions.
-  * Removed a dead TaCZ Maven dependency and unused Fabric-side TaCZ code.
-  * Removed a leftover @Overwrite that modified the window title.
-  * Corrected version / license metadata and version mapping.
+Summary of modifications in this fork (see CHANGELOG.md and docs/CHANGELOG-TECHNICAL.md):
+  * Fixed startup crashes on Quilt / mismatched loaders and reused mounted
+    archive filesystems cleanly on newer Fabric Loader versions.
+  * Confined the crosshair matrix transform to Gui.renderCrosshair on Forge
+    1.20 / 1.20.1 / 1.20.2 (and NeoForge 1.20.1 / 1.20.2), so the vanilla
+    crosshair and its CROSSHAIR attack indicator move together while HUD
+    elements drawn outside that method remain stationary.
+  * Added bounded item-switch animation, frame-rate-independent monotonic
+    clocks, reusable transform buffers, and refined normal-vs-critical melee
+    hit animations.
+  * Added standalone single-core builds for Fabric/Quilt (1.16.2-1.20.2) and
+    NeoForge (1.20.1 and 1.20.2) alongside the universal Forge + Fabric JAR.
+  * Scoped Fabric metadata and Forge/NeoForge mixins to client-only so leaving
+    a JAR on a dedicated server does not crash startup.
+  * Hardened config loading/saving (auto-creating missing config directories
+    and falling back to defaults on corrupt files), null-player checks, and
+    optional CameraOverhaul / TaCZ linkage guards.
+  * Corrected version ranges, license metadata, and bundled GPL-3.0 LICENSE
+    and NOTICE inside every distributed JAR.
 
-The project source and build instructions are available in this repository;
-see README.md. The partial sources JAR alone does not contain the full project.
+Complete corresponding source code and build instructions are provided in the
+project repository and release source archive; see README.md.
 
-Fix maintainer: WinKing (GitHub: WinKing114).
-Publication documentation updated on 2026-11-11; implementation unchanged.
+Fork maintainer: WinKing (GitHub: WinKing114).
