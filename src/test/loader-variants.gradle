@@ -1,0 +1,55 @@
+import groovy.json.JsonSlurper
+import java.util.zip.ZipFile
+
+// Read the actual artifacts and exercise the selector shipped in the universal JAR.
+tasks.register('verifyLoaderVariants') {
+    group = 'verification'
+    dependsOn 'buildLoaderVariants', 'verifyOptionA'
+    doLast {
+        def base = tasks.jar.archiveFile.get().asFile.name - '.jar'
+        def universal = file("dists/$base" + '.jar')
+        def releases = ['1.16.2', '1.16.3', '1.16.4', '1.16.5', '1.17', '1.17.1', '1.18', '1.18.1',
+                        '1.18.2', '1.19', '1.19.1', '1.19.2', '1.19.3', '1.19.4', '1.20', '1.20.1', '1.20.2']
+        def entries = { zip, name -> new JsonSlurper().parse(zip.getInputStream(zip.getEntry(name))) }
+        def checkMixins = { zip ->
+            def cfg = entries(zip, 'mixin.xbob.json')
+            assert cfg.client
+            cfg.client.each { name -> assert zip.getEntry("krash220/xbob/mixin/$name" + '.class') }
+            if (cfg.refmap) assert entries(zip, cfg.refmap).mappings
+            assert zip.getEntry('krash220/xbob/MainMod.class')
+            assert zip.getEntry('krash220/xbob/game/api/Player.class')
+        }
+        def urls = [universal.toURI().toURL()] as URL[]
+        new URLClassLoader(urls, getClass().classLoader).withCloseable { loader ->
+            def selector = loader.loadClass('krash220.xbob.loader.utils.VersionMapping')
+            ['1.16.1', '1.20.3', '1.21', 'invalid'].each { assert selector.get(it) == null }
+            new ZipFile(universal).withCloseable { zip ->
+                releases.groupBy { selector.get(it) }.each { key, versions ->
+                    assert zip.getEntry("META-INF/core/fabric$key" + '.jar')
+                    assert zip.getEntry("META-INF/core/forge$key" + '.jar')
+                    def jar = file("dists/variants/$base-fabric-quilt-$key" + '.jar')
+                    new ZipFile(jar).withCloseable { variant ->
+                        checkMixins(variant)
+                        def mod = entries(variant, 'fabric.mod.json')
+                        assert mod.depends.minecraft == versions
+                        assert mod.environment == 'client'
+                        assert mod.mixins == ['mixin.xbob.json']
+                        mod.entrypoints.values().flatten().each { entry ->
+                            assert variant.getEntry(entry.replace('.', '/') + '.class')
+                        }
+                    }
+                }
+            }
+        }
+        ['1.20.1','1.20.2'].each { version ->
+            new ZipFile(file("dists/variants/$base-neoforge-$version" + '.jar')).withCloseable { variant ->
+                checkMixins(variant)
+                assert variant.getEntry('krash220/xbob/platform/ForgeLoader.class')
+                assert variant.getInputStream(variant.getEntry('META-INF/mods.toml')).text.contains('[' + version + ']')
+                assert variant.getInputStream(variant.getEntry('META-INF/MANIFEST.MF')).text.contains('MixinConfigs: mixin.xbob.json')
+                assert !variant.getEntry('fabric.mod.json')
+            }
+        }
+        logger.lifecycle('PASS: 17 release routes, 6 Fabric/Quilt and 2 NeoForge variants')
+    }
+}

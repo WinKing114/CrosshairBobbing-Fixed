@@ -120,7 +120,13 @@ public class ProjectPlugin implements Plugin<Project> {
 
                         task.from(sourceSet.getJava());
                         task.into(output);
-                        task.expand(expand, detail -> {
+                        Map<String, Object> bindings = new HashMap<>(expand);
+                        String selector = project.getName().replaceFirst("^(fabric|forge)1[.]", "");
+                        if (!selector.equals(project.getName())) {
+                            String[] parts = selector.split("[.]");
+                            bindings.put("mc", Integer.parseInt(parts[0]) * 10 + (parts.length == 1 ? 0 : Integer.parseInt(parts[1])));
+                        }
+                        task.expand(bindings, detail -> {
                             detail.getEscapeBackslash().set(true);
                         });
 
@@ -159,13 +165,17 @@ public class ProjectPlugin implements Plugin<Project> {
 
         Project mixin = root.project(":game:fabric-mixin", project -> {
             MergeMixin merge = project.getTasks().create("mergeMixin", MergeMixin.class);
+            merge.getInputs().file(project.file("mixin-order.properties"));
 
             build.mustRunAfter(merge);
 
             project.getTasks().named("jar", task -> {
                 merge.main(((Jar) task).getArchiveFile().get().getAsFile());
+                // The merge replaces this file, so always regenerate the unmerged input first.
+                task.getOutputs().upToDateWhen(Specs.SATISFIES_NONE);
             });
 
+            merge.dependsOn(project.getTasks().named("assemble"));
             project.getTasks().named("assemble", task -> {
                 task.finalizedBy(merge);
             });

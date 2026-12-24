@@ -12,7 +12,7 @@ First release of **Crosshair Bobbing fixed**, an unofficial bug-fix fork of Kras
 - "Progress bars flying around" (MC百科 comment #30, #3 / #6 / #13) **and** the vanilla CROSSHAIR attack indicator being left behind while the crosshair rotates: on Forge 1.20 / 1.20.1 / 1.20.2 the matrix transform is confined to the whole `Gui.renderCrosshair` method body, so the vanilla crosshair and its own attack indicator bob / rotate together, while health bars, the hotbar, the HOTBAR attack indicator and third-party HUD elements (drawn outside that method) are not rotated, scaled or displaced. All crosshair animations are kept.
 - Config corruption, CameraOverhaul version mismatches, matrix restore, duplicate event registration, swallowed entrypoint errors and a dead TaCZ build dependency are fixed.
 
-See [CHANGELOG.md](../CHANGELOG.md) for the full list, and [docs/修复记录.md](../docs/修复记录.md) / [docs/测试结果.md](../docs/测试结果.md) for the detailed record (Chinese).
+See [CHANGELOG.md](../CHANGELOG.md) for the full list, and [修复记录](archive/修复记录.md) / [测试结果](archive/测试结果.md) for the detailed record (Chinese).
 
 **Supported**: Minecraft 1.16.2 – 1.20.2, Forge / Fabric. Quilt: inactive. 1.21 / 25.x / 26.x: unsupported with a clear error.
 

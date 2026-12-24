@@ -8,16 +8,21 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Enumeration;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Properties;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.jar.JarOutputStream;
 
 import org.gradle.api.DefaultTask;
+import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 import org.gradle.api.tasks.TaskAction;
 import org.objectweb.asm.ClassReader;
@@ -47,16 +52,28 @@ public class MergeMixin extends DefaultTask {
     @TaskAction
     public void exec() throws IOException {
         Project project = this.getProject();
-        File tmp = this.getTemporaryDir();
-        File tmpMainJar = new File(tmp, "fabric-mixin.jar");
+        Properties orderByVersion = new Properties();
+        File orderFile = project.file("mixin-order.properties");
+        try (InputStream orderInput = Files.newInputStream(orderFile.toPath())) {
+            orderByVersion.load(orderInput);
+        }
+        for (String version : this.mixinFiles.keySet()) {
+            if (orderByVersion.getProperty(version, "").trim().isEmpty()) {
+                throw new GradleException("Missing Fabric Mixin order for " + version + " in " + orderFile);
+            }
+        }
 
-        Files.copy(this.mainFile.toPath(), tmpMainJar.toPath(), StandardCopyOption.REPLACE_EXISTING);
-
-        JarOutputStream mixinOutput = new JarOutputStream(new FileOutputStream(this.mainFile));
+        File output = new File(this.getTemporaryDir(), "merged-fabric-mixin.jar");
         ModExtension mod = project.getExtensions().getByType(ModExtension.class);
+        try (JarOutputStream mixinOutput = new JarOutputStream(new FileOutputStream(output))) {
+            this.writeMergedJar(mixinOutput, mod, orderByVersion);
+        }
+        Files.move(output.toPath(), this.mainFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private void writeMergedJar(JarOutputStream mixinOutput, ModExtension mod, Properties orderByVersion) throws IOException {
         String pkg = mod.get("package") + ".mixin.";
         String pkgPath = pkg.replace('.', '/');
-
         Map<String, List<String>> plugins = new LinkedHashMap<>();
 
         for (Entry<String, File> entry : this.mixinFiles.entrySet()) {
@@ -88,25 +105,36 @@ public class MergeMixin extends DefaultTask {
                 }
             }
 
+            String order = orderByVersion.getProperty(entry.getKey()).trim();
+            List<String> established = Arrays.asList(order.split("\\s+"));
+            String versionPrefix = verPkg.substring(pkg.length());
+            if (new HashSet<>(established).size() != established.size()
+                    || !established.stream().allMatch(name -> pluginList.contains(versionPrefix + name))) {
+                throw new GradleException("Invalid Fabric Mixin order for " + entry.getKey());
+            }
+            int versionPrefixLength = versionPrefix.length();
+            pluginList.sort(Comparator.comparingInt(name -> {
+                int rank = established.indexOf(name.substring(versionPrefixLength));
+                return rank < 0 ? Integer.MAX_VALUE : rank;
+            }));
             plugins.put(entry.getKey(), pluginList);
         }
 
         String mixins = new Gson().toJson(plugins);
-        JarFile tmpInput = new JarFile(tmpMainJar);
-
-        tmpInput.stream().forEach(file -> {
-            if (!file.isDirectory()) {
-                try {
+        try (JarFile input = new JarFile(this.mainFile)) {
+            Enumeration<JarEntry> entries = input.entries();
+            while (entries.hasMoreElements()) {
+                JarEntry file = entries.nextElement();
+                if (file.isDirectory()) continue;
+                try (InputStream contents = input.getInputStream(file)) {
                     if (file.getName().endsWith(".class")) {
-                        this.writeFile(mixinOutput, new JarEntry(file.getName()), injectMixins(tmpInput.getInputStream(file), mixins));
+                        this.writeFile(mixinOutput, new JarEntry(file.getName()), injectMixins(contents, mixins));
                     } else {
-                        this.writeFile(mixinOutput, new JarEntry(file.getName()), tmpInput.getInputStream(file));
+                        this.writeFile(mixinOutput, new JarEntry(file.getName()), contents);
                     }
-                } catch (IOException e) {}
+                }
             }
-        });
-        tmpInput.close();
-        mixinOutput.close();
+        }
     }
 
     public void main(File main) {

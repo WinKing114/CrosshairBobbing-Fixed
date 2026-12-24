@@ -7,7 +7,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Properties;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.gradle.api.DefaultTask;
@@ -66,6 +68,7 @@ public class RenamePackage extends DefaultTask {
         }
 
         File temp = this.getTemporaryDir();
+        Set<File> visitedSourceDirs = new HashSet<>();
 
         this.getProject().allprojects(project -> {
             if (project.getName().startsWith("version")) {
@@ -80,7 +83,7 @@ public class RenamePackage extends DefaultTask {
                 JavaPluginExtension java = (JavaPluginExtension) ext;
                 java.getSourceSets().forEach(sourceSet -> {
                     for (File dir : sourceSet.getAllJava().getSrcDirs()) {
-                        if (!dir.isDirectory()) {
+                        if (!dir.isDirectory() || !visitedSourceDirs.add(dir)) {
                             continue;
                         }
 

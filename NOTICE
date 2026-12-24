@@ -14,7 +14,7 @@ GPL-3.0-only.
 This fork is NOT affiliated with, endorsed by, or maintained by the original
 author. The upstream author discontinued development in 2024.
 
-Modifications in version 1.10.1 (summary; see docs/修复记录.md for details):
+Modifications in version 1.10.1 (summary; see docs/archive/修复记录.md for details):
   * Fixed startup crashes on Quilt / mismatched loaders (upstream issues #11, #18).
   * Confined the crosshair matrix transform to the whole Gui.renderCrosshair
     method body on Forge 1.20 / 1.20.1 / 1.20.2, so the vanilla crosshair and

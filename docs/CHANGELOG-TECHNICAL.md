@@ -74,4 +74,4 @@ First release of this unofficial fix branch, based on upstream 1.10.
 - The precise `renderCrosshair` scope applies to Forge 1.20.x. Fabric builds and older Forge builds keep the earlier behaviour.
 - Third-party crosshair and HUD combinations were not tested, and the charge bar (#6) plus upstream issues #12, #13, #14 and #16 remain unresolved.
 
-See [docs/修复记录.md](docs/修复记录.md) and [docs/测试结果.md](docs/测试结果.md) for the full record (Chinese).
+See [修复记录](archive/修复记录.md) and [测试结果](archive/测试结果.md) for the full record (Chinese).

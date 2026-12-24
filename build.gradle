@@ -21,6 +21,7 @@ allprojects {
 }
 
 apply plugin: 'ffm1.project'
+apply from: 'game/shared/sources.gradle'
 
 sourceSets {
     modbase
@@ -57,3 +58,5 @@ jar {
     from sourceSets.modbase.output
     dependsOn ':modbaseClasses'
 }
+apply from: 'game/variants.gradle'
+apply from: 'src/test/loader-variants.gradle'

@@ -1,0 +1,33 @@
+// Cores compile shared source against their own mappings, never shared bytecode.
+def fabric17To193 = ['fabric1.17', 'fabric1.19', 'fabric1.19.3']
+def fabricLegacy = ['fabric1.16.2'] + fabric17To193
+def fabric20 = ['fabric1.20', 'fabric1.20.2']
+def fabric = fabricLegacy + fabric20
+def forge17To193 = ['forge1.17', 'forge1.19', 'forge1.19.3']
+def forge20 = ['forge1.20', 'forge1.20.2']
+def forge17Plus = forge17To193 + forge20
+def forge = ['forge1.16.2'] + forge17Plus
+
+[
+    'all':              fabric + forge,
+    'fabric':           fabric,
+    'fabric-legacy':    fabricLegacy,
+    'fabric-17-193':    fabric17To193,
+    'fabric-20':        fabric20,
+    'forge':            forge,
+    'forge-17-plus':    forge17Plus,
+    'forge-tacz':       forge17To193 + ['forge1.20'],
+    'forge-19':         ['forge1.19', 'forge1.19.3'],
+].each { variant, cores ->
+    File sources = file("game/shared/${variant}/src/main/java")
+    File templates = file("game/shared/${variant}/templates")
+    cores.each { core ->
+        def module = project(":game:${core}")
+        if (sources.isDirectory()) module.sourceSets.main.java.srcDir(sources)
+        if (templates.isDirectory()) {
+            module.tasks.named('processSources') {
+                from(templates) { rename { it - '.tpl' } }
+            }
+        }
+    }
+}

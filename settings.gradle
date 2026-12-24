@@ -19,6 +19,11 @@ pluginManagement {
 
 dependencyResolutionManagement {
     repositories {
+        maven {
+            url = 'https://maven.neoforged.net/releases'
+            content { includeGroup 'net.neoforged'; includeGroup 'net.neoforged.fancymodloader' }
+            metadataSources { artifact() }
+        }
         mavenCentral()
         maven {
             name = 'Minecraft'

@@ -1,0 +1,133 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
+// One mapped core per file. No class transformer, nested JAR discovery or loader internals.
+configurations { neoApi { transitive = false } }
+dependencies {
+    neoApi 'net.neoforged:neoforge:20.2.93:universal@jar'
+    neoApi 'net.neoforged:bus:7.2.0@jar'
+    neoApi 'net.neoforged:neoforgespi:8.0.0@jar'
+    neoApi 'net.neoforged:mergetool:2.0.0:api@jar'
+    ['core', 'loader', 'events', 'language-java'].each {
+        neoApi "net.neoforged.fancymodloader:$it:1.0.16@jar"
+    }
+}
+
+def forge202 = project(':game:forge1.20.2')
+def prepareNeo = tasks.register('prepareNeo', Sync) {
+    dependsOn forge202.tasks.named('processSources'), 'processModbaseSources'
+    from(forge202.file('build/sources/main'))
+    from('build/sources/modbase') { include '**/ForgeLoader.java' }
+    into layout.buildDirectory.dir('neo/sources')
+    filteringCharset = 'UTF-8'
+    filter { String line ->
+        line.replace('net.minecraftforge.versions.mcp.MCPVersion', 'net.neoforged.neoforge.internal.versions.neoform.NeoFormVersion')
+            .replace('MCPVersion.getMCVersion', 'NeoFormVersion.getMCVersion')
+            .replace('net.minecraftforge.forgespi.', 'net.neoforged.neoforgespi.')
+            .replace('net.minecraftforge.eventbus.', 'net.neoforged.bus.')
+            .replace('net.minecraftforge.fml.', 'net.neoforged.fml.')
+            .replace('net.minecraftforge.', 'net.neoforged.neoforge.')
+            .replace('MinecraftForge', 'NeoForge').replace('"Forge"', '"NeoForge"')
+    }
+}
+
+def neoClasses = tasks.register('compileNeo', JavaCompile) {
+    dependsOn prepareNeo
+    source prepareNeo
+    // Vanilla types come from the Mojang-named 1.20.2 development classpath.
+    classpath = configurations.neoApi + forge202.sourceSets.main.compileClasspath
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(17) }
+    options.compilerArgs.add('-proc:none')
+    options.release = 17
+    destinationDirectory.set(layout.buildDirectory.dir('neo/classes'))
+}
+
+def standalone = tasks.register('compileStandalone', JavaCompile) {
+    source 'src/standalone/java'
+    classpath = sourceSets.modbase.compileClasspath + sourceSets.main.output
+    destinationDirectory.set(layout.buildDirectory.dir('standalone/classes'))
+}
+
+def variants = tasks.register('buildLoaderVariants') {
+    group = 'build'
+    dependsOn 'buildMod'
+}
+def order = new Properties()
+file('game/fabric-mixin/mixin-order.properties').withInputStream { order.load(it) }
+def families = [
+    '1.16.2': ['1.16.2','1.16.3','1.16.4','1.16.5'],
+    '1.17': ['1.17','1.17.1','1.18','1.18.1','1.18.2'],
+    '1.19': ['1.19','1.19.1','1.19.2'],
+    '1.19.3': ['1.19.3','1.19.4'],
+    '1.20': ['1.20','1.20.1'],
+    '1.20.2': ['1.20.2']
+]
+def pkg = mod['package']
+def id = mod.id
+def mixinFile = "mixin.${id}.json"
+def modResources = file('build/resources/modbase')
+def bundle = { String label, FileTree core, List versions, boolean fabric, boolean named ->
+    def metadata = layout.buildDirectory.dir("metadata/$label").get().asFile
+    def descriptor = tasks.register("metadata$label") {
+        dependsOn 'buildMod'
+        if (named) dependsOn neoClasses
+        inputs.files(core, modResources, file('game/fabric-mixin/mixin-order.properties'))
+        inputs.property('versions', versions)
+        outputs.dir(metadata)
+        doLast {
+            metadata.mkdirs()
+            def classes = core.matching { include '**/mixin/*.class' }.files.collect { it.name - '.class' }.sort()
+            if (classes.empty) throw new GradleException("No mixins found for $label")
+            def mixin = [required: true, 'package': pkg + '.mixin', minVersion: '0.8', client: classes]
+            if (fabric) {
+                def key = label - 'fabric-quilt-'
+                mixin.client = order[key].tokenize()
+                if (mixin.client.sort(false) != classes) throw new GradleException("Mixin list mismatch: $label")
+                mixin.refmap = "fabric" + key + "-refmap.json"
+                def json = new JsonSlurper().parse(new File(modResources, 'fabric.mod.json'))
+                json.environment = 'client'
+                json.depends.minecraft = versions
+                json.depends.java = key == '1.16.2' ? '>=8' : key == '1.17' ? '>=16' : '>=17'
+                json.entrypoints.client = [pkg + '.loader.utils.FabricQuiltUtils']
+                json.mixins = [mixinFile]
+                new File(metadata, 'fabric.mod.json').setText(JsonOutput.prettyPrint(JsonOutput.toJson(json)), 'UTF-8')
+            } else {
+                if (!named) mixin.refmap = "mixin.${id}.refmap.json"
+                def toml = new File(metadata, 'META-INF/mods.toml')
+                toml.parentFile.mkdirs()
+                toml.setText(new File(modResources, 'META-INF/mods.toml').getText('UTF-8') + """
+[[dependencies.$id]]
+modId="minecraft"
+mandatory=true
+versionRange="[${versions.first()}]"
+ordering="NONE"
+side="CLIENT"
+""", 'UTF-8')
+            }
+            new File(metadata, mixinFile).setText(JsonOutput.prettyPrint(JsonOutput.toJson(mixin)), 'UTF-8')
+        }
+    }
+    def jarTask = tasks.register("jar$label", Jar) {
+        dependsOn descriptor
+        archiveClassifier = label
+        destinationDirectory = file('dists/variants')
+        duplicatesStrategy = DuplicatesStrategy.FAIL
+        from sourceSets.main.output
+        from metadata
+        from(core) { include '**/*.class', '*refmap.json' }
+        if (fabric) {
+            from standalone
+        } else {
+            if (!named) from(sourceSets.modbase.output) { include '**/ForgeLoader.class' }
+            from(modResources) { include 'pack.mcmeta' }
+            manifest.attributes('MixinConfigs': mixinFile)
+        }
+    }
+    variants.configure { dependsOn jarTask }
+}
+families.each { key, versions ->
+    def core = project(":game:fabric$key").file("build/libs/fabric$key" + '.jar')
+    bundle("fabric-quilt-$key", zipTree(core), versions, true, false)
+}
+bundle('neoforge-1.20.1', zipTree(file('game/forge1.20/build/libs/forge1.20.jar')), ['1.20.1'], false, false)
+bundle('neoforge-1.20.2', fileTree('build/neo/classes'), ['1.20.2'], false, true)
