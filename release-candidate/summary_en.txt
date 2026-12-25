@@ -1,1 +1,1 @@
-Make the crosshair follow view bobbing, tilt on bow draw, nudge on item switches and spin on crits. Client-side for Forge, Fabric, Quilt and NeoForge.
+Your camera and hand already move; now the crosshair moves with them while your hotbar stays still. Client-side for Forge, Fabric, Quilt and NeoForge.
