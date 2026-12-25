@@ -101,7 +101,19 @@ def bundle = { String label, FileTree core, List versions, boolean fabric, boole
                 if (replacedToml == baseToml) {
                     throw new GradleException("Expected base minecraft versionRange in mods.toml for $label")
                 }
-                toml.setText(replacedToml, 'UTF-8')
+                def loaderPatched
+                if (named) {
+                    loaderPatched = replacedToml
+                        .replace('modId="forge"', 'modId="neoforge"')
+                        .replace('versionRange="[33,49)"', 'versionRange="[20.2,20.3)"')
+                } else {
+                    loaderPatched = replacedToml
+                        .replace('versionRange="[33,49)"', 'versionRange="[47,48)"')
+                }
+                if (loaderPatched == replacedToml) {
+                    throw new GradleException("Expected base forge loader dependency in mods.toml for $label")
+                }
+                toml.setText(loaderPatched, 'UTF-8')
             }
             new File(metadata, mixinFile).setText(JsonOutput.prettyPrint(JsonOutput.toJson(mixin)), 'UTF-8')
         }

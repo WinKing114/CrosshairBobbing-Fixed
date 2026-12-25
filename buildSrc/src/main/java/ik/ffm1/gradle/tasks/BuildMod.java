@@ -50,6 +50,7 @@ public class BuildMod extends DefaultTask {
         JarOutputStream output = new JarOutputStream(new FileOutputStream(new File(dists, this.mod.getName())));
 
         this.copy(output, this.launcher);
+        this.copySingleEntry(output, this.mod, "META-INF/mods.toml");
         this.write(output, "mod.jar", this.mod);
         this.write(output, "LICENSE", this.getProject().file("LICENSE"));
         this.write(output, "NOTICE", this.getProject().file("NOTICE"));
@@ -104,6 +105,16 @@ public class BuildMod extends DefaultTask {
         });
 
         source.close();
+    }
+
+    private void copySingleEntry(JarOutputStream jar, File src, String entryName) throws IOException {
+        try (JarFile source = new JarFile(src)) {
+            JarEntry entry = source.getJarEntry(entryName);
+            if (entry == null) {
+                throw new GradleException("Missing required entry " + entryName + " in " + src.getName());
+            }
+            this.writeEntry(jar, entryName, source.getInputStream(entry));
+        }
     }
 
     private void write(JarOutputStream out, String filename, File file) throws FileNotFoundException, IOException {

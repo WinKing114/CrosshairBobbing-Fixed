@@ -14,8 +14,10 @@ tasks.register('verifyLoaderVariants') {
         def entries = { zip, name -> new JsonSlurper().parse(zip.getInputStream(zip.getEntry(name))) }
 
         def checkCleanArchive = { ZipFile zip, String label ->
+            def seen = new HashSet<String>()
             zip.entries().each { entry ->
                 def n = entry.name
+                assert seen.add(n), "$label contains duplicate ZIP entry: $n"
                 assert !n.contains('previous-compilation-data.bin'), "$label contains compiler cache: $n"
                 assert !n.endsWith('.bin'), "$label contains unexpected .bin entry: $n"
                 assert !n.endsWith('.tmp'), "$label contains unexpected .tmp entry: $n"
@@ -45,11 +47,20 @@ tasks.register('verifyLoaderVariants') {
             assert zip.getEntry('krash220/xbob/game/api/Player.class')
         }
 
-        def checkToml = { String tomlText, String expectedRange, String label ->
+        def checkToml = { String tomlText, String expectedMcRange, String expectedPlatformId, String expectedPlatformRange, String label ->
             assert tomlText.contains('license="GPL-3.0-only"'), "$label missing license in mods.toml"
+            assert tomlText.contains('clientSideOnly=true'), "$label missing clientSideOnly=true in mods.toml"
+            assert tomlText.contains('modId="xbob"'), "$label missing modId=xbob in mods.toml"
+            assert tomlText.count('[[mods]]') == 1, "$label must declare exactly one [[mods]] block"
+            assert tomlText.contains('modId="' + expectedPlatformId + '"'), "$label missing platform dependency $expectedPlatformId in mods.toml"
+            assert tomlText.contains('versionRange="' + expectedPlatformRange + '"'), "$label expected platform range $expectedPlatformRange in mods.toml"
+            assert tomlText.count('modId="' + expectedPlatformId + '"') == 1, "$label has duplicate $expectedPlatformId dependency in mods.toml"
+            def otherPlatform = expectedPlatformId == 'forge' ? 'neoforge' : 'forge'
+            assert !tomlText.contains('modId="' + otherPlatform + '"'), "$label unexpectedly declares foreign platform $otherPlatform in mods.toml"
             assert tomlText.contains('modId="minecraft"'), "$label missing minecraft dependency in mods.toml"
-            assert tomlText.contains('versionRange="' + expectedRange + '"'), "$label expected minecraft range $expectedRange in mods.toml"
+            assert tomlText.contains('versionRange="' + expectedMcRange + '"'), "$label expected minecraft range $expectedMcRange in mods.toml"
             assert tomlText.count('modId="minecraft"') == 1, "$label has duplicate minecraft dependency in mods.toml"
+            assert tomlText.contains('modId="tacz"'), "$label missing optional tacz dependency in mods.toml"
         }
 
         def loaderUrls = ([universal] + configurations.modbaseCompileClasspath.files.findAll { it.name.contains('fabric-loader') })
@@ -88,6 +99,18 @@ tasks.register('verifyLoaderVariants') {
                 checkLicenseAndNotice(zip, universal.name)
                 checkFabricMeta(entries(zip, 'fabric.mod.json'), releases, unsupported, 'universal outer fabric.mod.json')
 
+                def locatorSvc = zip.getEntry('META-INF/services/net.minecraftforge.forgespi.locating.IModLocator')
+                assert locatorSvc != null, 'universal JAR missing Forge IModLocator service'
+                assert zip.getInputStream(locatorSvc).getText('UTF-8').trim() == 'krash220.xbob.loader.forge.ModLocator'
+                assert zip.getEntry('krash220/xbob/loader/forge/ModLocator.class') != null, 'universal JAR missing ModLocator.class'
+                assert zip.getEntry('META-INF/services/cpw.mods.modlauncher.api.ITransformationService') == null, 'universal JAR must not declare a fake ITransformationService'
+
+                def outerTomlEntry = zip.getEntry('META-INF/mods.toml')
+                assert outerTomlEntry != null, 'universal JAR missing top-level META-INF/mods.toml for Forge/static multi-loader discovery'
+                def outerTomlBytes = zip.getInputStream(outerTomlEntry).bytes
+                def outerToml = new String(outerTomlBytes, 'UTF-8')
+                checkToml(outerToml, '[1.16.2,1.20.3)', 'forge', '[33,49)', 'universal outer META-INF/mods.toml')
+
                 ['mod.jar', 'META-INF/core/fabric-mixin.jar'].each { nested ->
                     def tmp = File.createTempFile('xbob-nested-', '.jar')
                     try {
@@ -96,8 +119,10 @@ tasks.register('verifyLoaderVariants') {
                             checkCleanArchive(nestedZip, "universal!/$nested")
                             checkFabricMeta(entries(nestedZip, 'fabric.mod.json'), releases, unsupported, "universal!/$nested")
                             if (nested == 'mod.jar') {
-                                def toml = nestedZip.getInputStream(nestedZip.getEntry('META-INF/mods.toml')).getText('UTF-8')
-                                checkToml(toml, '[1.16.2,1.20.3)', 'universal!/mod.jar')
+                                def nestedTomlBytes = nestedZip.getInputStream(nestedZip.getEntry('META-INF/mods.toml')).bytes
+                                def toml = new String(nestedTomlBytes, 'UTF-8')
+                                checkToml(toml, '[1.16.2,1.20.3)', 'forge', '[33,49)', 'universal!/mod.jar')
+                                assert Arrays.equals(outerTomlBytes, nestedTomlBytes), 'universal outer META-INF/mods.toml must stay byte-identical to mod.jar!META-INF/mods.toml'
                             }
                         }
                     } finally {
@@ -125,6 +150,8 @@ tasks.register('verifyLoaderVariants') {
                         checkCleanArchive(variant, jar.name)
                         checkLicenseAndNotice(variant, jar.name)
                         checkMixins(variant)
+                        assert variant.getEntry('META-INF/mods.toml') == null, "${jar.name} must not contain Forge mods.toml"
+                        assert variant.getEntry('META-INF/services/net.minecraftforge.forgespi.locating.IModLocator') == null, "${jar.name} must not contain IModLocator"
                         def mod = entries(variant, 'fabric.mod.json')
                         def otherReleases = releases.findAll { !(it in versions) }
                         checkFabricMeta(mod, versions, unsupported + otherReleases, jar.name)
@@ -146,11 +173,14 @@ tasks.register('verifyLoaderVariants') {
                 checkMixins(variant)
                 assert variant.getEntry('krash220/xbob/platform/ForgeLoader.class')
                 def toml = variant.getInputStream(variant.getEntry('META-INF/mods.toml')).getText('UTF-8')
-                checkToml(toml, '[' + version + ']', jar.name)
+                def platformId = version == '1.20.2' ? 'neoforge' : 'forge'
+                def platformRange = version == '1.20.2' ? '[20.2,20.3)' : '[47,48)'
+                checkToml(toml, '[' + version + ']', platformId, platformRange, jar.name)
                 assert variant.getInputStream(variant.getEntry('META-INF/MANIFEST.MF')).text.contains('MixinConfigs: mixin.xbob.json')
                 assert !variant.getEntry('fabric.mod.json')
+                assert variant.getEntry('META-INF/services/net.minecraftforge.forgespi.locating.IModLocator') == null
             }
         }
-        logger.lifecycle('PASS: 9 clean player JARs (LICENSE+NOTICE, 0 cache junk), 17 positive + 6 negative SemVer routes, 6 Fabric/Quilt and 2 NeoForge variants')
+        logger.lifecycle('PASS: 9 clean player JARs (LICENSE+NOTICE, 0 cache junk, dual top-level Forge/Fabric descriptors, 0 fake services), 17 positive + 6 negative SemVer routes, 6 Fabric/Quilt and 2 NeoForge variants')
     }
 }
